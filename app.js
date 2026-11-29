@@ -274,6 +274,7 @@ const lockLine = `<div class="lockline">${LOCK}이 카드를 마칠 때까지 �
 
 /* 연출 시간 (서버 엔진과 같은 값) */
 const T = { curtain: 4400, sysChar: 14, storySent: 3500, storyPara: 4500, storyTail: 5300, cardFrame: 600, cardImg: 1300, cardNoImg: 300, cardChar: 45, cardGain: 900, reveal: 4400,
+  npcChar: 32, npcGap: 1200, pickGap: 700,
   endBlack: 4200, epiChar: 70, epiGap: 1300, endTitle: 12700, lwSeal: 1400, lwFlip: 900, lwChar: 45, lwHold: 4000, lwFade: 1500, credits: 17600 };
 const sents = (p) => String(p).match(/[^.?!…]+[.?!…]+["”’]?\s*|[^.?!…]+$/g) || [p];
 
@@ -352,7 +353,8 @@ function html(e) {
   const p = e.payload || {};
   switch (e.kind) {
     case 'chapter': return `<div class="chapm">${esc(p.t)}</div>`;
-    case 'sys': return `<div class="sys k-${p.kind || 'sit'}${p.final ? ' final' : ''}"><div class="sh">${IC[p.kind] || IC.sit}${esc(p.lab)}${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''}</div><p data-tw>${esc(p.t)}</p>${p.kind === 'cue' ? cueRow(e) : ''}${p.goinv && S().explore && S().mode === 'explore' ? `<div class="cuerow">${!S().explore.done?.[R.seat] ? '<button class="cuebtn go" data-goinv>조사하러 가기</button>' : ''}<span>${xpTxt()}</span></div>` : ''}</div>`;
+    case 'sys': if (p.kind === 'cue') return S().cue?.id === p.cue ? '' : `<div class="cuerec${p.final ? ' final' : ''}">${IC.cue}<span><b>${esc(p.lab)}</b>${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''} — ${esc(p.t)} <small>(두 사람 확인)</small></span></div>`;
+      return `<div class="sys k-${p.kind || 'sit'}${p.final ? ' final' : ''}"><div class="sh">${IC[p.kind] || IC.sit}${esc(p.lab)}${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''}</div><p data-tw>${esc(p.t)}</p>${p.kind === 'cue' ? cueRow(e) : ''}${p.goinv && S().explore && S().mode === 'explore' ? `<div class="cuerow">${!S().explore.done?.[R.seat] ? '<button class="cuebtn go" data-goinv>조사하러 가기</button>' : ''}<span>${xpTxt()}</span></div>` : ''}</div>`;
     case 'note': return `<div class="note2">${esc(p.t)}</div>`;
     case 'npc': return `<div class="npc"><div class="nn">${esc(p.who)}</div><p>${fmt(p.t)}</p></div>`;
     case 'pick': return `<div class="pick"><b>${esc(P(e.actor).name)}</b>${esc(p.t)}<small>대화 선택</small></div>`;
@@ -395,6 +397,7 @@ function place(e, quiet) {
     R.shown.set(e.id, d);
     if (e.kind === 'sys' && e.payload?.kind !== 'cue') setNow(e.payload);
     animate(e, d, showAt);
+    if (!d.innerHTML.trim()) return;                    // 화면에 안 보이는 기록(진행 중인 예고)은 새 기록 수에 넣지 않는다
     if (e.actor === R.seat && e.kind === 'rp' || near) toBottom(); else if (!quiet) { R.unread = (R.unread || 0) + 1; badge(); }
   };
   if (wait > 0 && !quiet) R.timers.push(later(put, wait)); else if (wait > 0) R.timers.push(later(put, wait)); else put();
@@ -403,7 +406,7 @@ function animate(e, d, showAt) {
   const p = e.payload || {}, el = snow() - showAt;
   const fresh = el < 1500;
   if (fresh) { const k = { chapter: 'chapter', story: 'story', note: 'note', npc: 'npc', pick: 'pick', result: 'result' }[e.kind]; if (k) sfx(k); if (e.kind === 'rp' && e.actor !== R.seat) sfx('rp'); }
-  if (e.kind === 'npc') typeIn(d.querySelector('.npc p'), el, 32);
+  if (e.kind === 'npc') typeIn(d.querySelector('.npc p'), el, T.npcChar);
   if (e.kind === 'note') typeIn(d.querySelector('.note2'), el, 30, false);
   if (e.kind === 'result') typeIn(d.querySelector('.res p'), el, 24);
   if (e.kind === 'chapter') { if (el < T.curtain - 600) curtain({ top: p.top, small: p.small, big: p.big, dark: p.scene === 'dark' }, T.curtain - el); setScene(p.scene === 'dark'); if (p.audio) auScene(p.audio); }
@@ -567,7 +570,9 @@ function drawAct() {
   const st = S(), a = $('act');
   const setA = (h, g) => { if (a.hidden) sfx('act'); a.innerHTML = h; a.className = 'actc ' + (g || ''); a.hidden = false; };
   if (st.mode === 'dialog' && st.talk) {
-    if (st.talk.talker === R.seat) setA(`<h3>${esc(st.talk.npc)}와의 대화</h3><p class="hint">당신이 대화를 맡았습니다. 대화 내용은 ${esc(P(other()).name)}에게도 실시간으로 보입니다.</p><div class="tch">${(st.talk.opts || []).map((o, i) => `<button data-o="${i}" class="${o.reveal ? 'pb' : ''}">${esc(o.label)}</button>`).join('')}</div>${lockLine}`, 'glow');
+    clearTimeout(R.actT); const speaking = (st.lockUntil || 0) > snow();
+    if (speaking) { R.actT = later(drawAct, st.lockUntil - snow() + 60); setA(`<h3>${esc(st.talk.npc)}와의 대화</h3><p class="hint">${j(st.talk.npc, '이', '가')} 말하는 중<i class="dots"></i></p>${lockLine}`, ''); }
+    else if (st.talk.talker === R.seat) setA(`<h3>${esc(st.talk.npc)}와의 대화</h3><p class="hint">당신이 대화를 맡았습니다. 대화 내용은 ${esc(P(other()).name)}에게도 실시간으로 보입니다.</p><div class="tch">${(st.talk.opts || []).map((o, i) => `<button data-o="${i}" class="${o.reveal ? 'pb' : ''}">${esc(o.label)}</button>`).join('')}</div>${lockLine}`, 'glow');
     else setA(`<h3>${esc(st.talk.npc)}와의 대화</h3><p class="hint">${j(P(st.talk.talker).name, '이', '가')} 대화를 맡았습니다. 지켜보세요.</p>${lockLine}`, '');
   } else if (st.mode === 'decision' && st.decl) {
     const sealed = st.decl.sealed || {};
