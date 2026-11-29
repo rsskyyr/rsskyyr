@@ -435,7 +435,7 @@ function typeIn(node, el = 0, per = T.sysChar, snd = true) {
     if (i >= full.length) { clearInterval(t); node.innerHTML = html0; node.classList.remove('twc'); node.style.minHeight = ''; } }, tick);
 }
 /* 위쪽 바의 현 상황 요약 */
-function setNow(p) { if (!p?.t) return; R.nowsit = p; const n = $('nowsit'); n.innerHTML = `<b>${esc(p.lab || '상황')}</b>${esc(p.t)}`; n.hidden = false; }
+function setNow(p) { if (!p?.t) return; R.nowsit = p; const n = $('nowsit'); n.innerHTML = `<span class="nt" tabindex="0"><b>${esc(p.lab || '상황')}</b>${esc(p.t)}</span>`; n.hidden = false; }
 function jolt() { document.body.classList.add('shake'); $('flash').classList.add('on'); later(() => $('flash').classList.remove('on'), 180); later(() => document.body.classList.remove('shake'), 520); }
 function curtain(o, dur) {
   const c = $('curtain'); $('cimg').src = sceneURL(!!o.dark); $('ct').textContent = o.top || ''; $('cs').textContent = o.small || ''; $('cb').textContent = o.big || ''; $('chint').textContent = '';
@@ -453,7 +453,9 @@ const nearBottom = () => { const l = lastEl(); if (!l) return true; return l.get
 function toBottom() { R.unread = 0; badge(); requestAnimationFrame(() => requestAnimationFrame(() => { const l = lastEl(); if (!l) return; const dy = l.getBoundingClientRect().bottom - viewBottom() + 14;
   if (wideNow()) { const w = $('logwrap'); w.scrollTo({ top: Math.max(0, w.scrollTop + dy), behavior: 'smooth' }); } else scrollTo({ top: Math.max(0, scrollY + dy), behavior: 'smooth' }); })); }
 $('logwrap').addEventListener('scroll', () => { if (R.unread) { const l = lastEl(); if (l && l.getBoundingClientRect().bottom <= viewBottom() + 20) { R.unread = 0; badge(); } } }, { passive: true });
-function badge() { const b = $('unread'); if (!R.unread) { b.hidden = true; return; } $('unn').textContent = R.unread; b.style.bottom = ($('dock').offsetHeight + 10) + 'px'; b.hidden = false; }
+function badge() { const b = $('unread'); if (!R.unread) { b.hidden = true; return; } $('unn').textContent = R.unread;
+  if (wideNow()) { const r = $('logwrap').getBoundingClientRect(); b.style.bottom = (innerHeight - r.bottom + 12) + 'px'; b.style.right = (innerWidth - r.right + 16) + 'px'; } else { b.style.bottom = ($('dock').offsetHeight + 10) + 'px'; b.style.right = ''; }
+  b.hidden = false; }
 $('unread').addEventListener('click', toBottom);
 let lastY = scrollY;
 addEventListener('scroll', () => {
@@ -617,7 +619,7 @@ function renderSide() {
   const row = (w, k, lab, cls) => `<div class="srow ${cls}" data-s="${w}-${k}"><span>${lab}</span><b><i style="width:${cur[w][k] / max * 100}%"></i></b><em>${cur[w][k]}/${max}</em></div>`;
   const card = (w) => { const pub = R.players[w] || {}, mine = w === R.seat, showBars = mine || S().stats?.public !== false;
     const st = [...(pub.st || []), ...(mine ? (R.priv.st || []).map((x) => ({ ...x, priv: true })) : [])];
-    return `<div class="sc ${w}">${av(P(w))}<div><div class="nm ${w}">${esc(P(w).name)}${mine ? '<small>나</small>' : ''}${mine ? '<button class="edp" data-prof>수정</button>' : ''}</div>${!started ? '<span class="shid">게임 시작 전</span>' : showBars ? row(w, 'hp', '체력', '') + row(w, 'mp', '정신력', 'm') : '<span class="shid">상태 비공개</span>'}<div class="sst" data-s="${w}-st">${st.map((x) => `<span class="stk ${x.priv ? 'p' : ''}" title="${esc(x.d || '')}${x.priv ? ' (나에게만 표시)' : ''}">${esc(x.n)}</span>`).join('')}</div></div></div>`; };
+    return `<div class="sc ${w}"><div class="scl">${mine ? `<button class="scav" data-prof title="캐릭터 수정" aria-label="캐릭터 수정">${av(P(w))}<i aria-hidden="true">✎</i></button>` : av(P(w))}<div class="scn ${w}">${esc(P(w).name)}${mine ? '<small>나</small>' : ''}</div></div><div class="scr"><div class="sst" data-s="${w}-st">${st.map((x) => `<span class="stk ${x.priv ? 'p' : ''}" title="${esc(x.d || '')}${x.priv ? ' (나에게만 표시)' : ''}">${esc(x.n)}</span>`).join('')}</div>${!started ? '<span class="shid">게임 시작 전</span>' : showBars ? row(w, 'hp', '체력', '') + row(w, 'mp', '정신력', 'm') : '<span class="shid">상태 비공개</span>'}</div></div>`; };
   $('party2').innerHTML = card(R.seat) + card(other());
   if (R.prev && started) for (const w of ['A', 'B']) for (const k of ['hp', 'mp', 'st']) { const a = R.prev[w]?.[k], b = cur[w][k]; if (a === undefined || a === b) continue;
     const up = k === 'st' ? false : b > a; sfx(up ? 'up' : 'down');
