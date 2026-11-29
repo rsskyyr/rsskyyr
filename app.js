@@ -75,6 +75,10 @@ function sfx(name){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime,out=
  if(name==='chime'){tone(880,2.2,.18);tone(1318.5,1.8,.09,'sine',.02);tone(1760,1.2,.04,'sine',.04)}
  if(name==='card'){burst(.12,'highpass',2500,6000,.35);burst(.1,'highpass',3000,7000,.25,.16)}
  if(name==='type'){burst(.025,'highpass',3500,5000,.12)}
+ if(name==='type2'){burst(.022,'highpass',3500,5000,.06)}
+ if(name==='bell'){tone(98,6,.32);tone(196.5,5,.1,'sine',.01);tone(293,4,.05,'sine',.02);tone(392.6,3,.035,'sine',.03)}
+ if(name==='fade'){tone(73,4,.18,'sine',0,55);burst(3,'lowpass',500,80,.08)}
+ if(name==='page'){burst(.35,'bandpass',900,2400,.07);burst(.3,'bandpass',1100,2600,.05,.28);tone(1175,.9,.035,'sine',.35)}
  /* 전환 효과음 (작고 짧게) */
  if(name==='sys'){tone(660,.5,.07,'sine');tone(990,.4,.035,'sine',.03)}
  if(name==='explore'){tone(523,.35,.07,'triangle');tone(784,.5,.06,'triangle',.12)}
@@ -103,7 +107,7 @@ function sfx(name){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime,out=
  if(name==='join'){tone(523,.3,.06,'sine');tone(659,.4,.06,'sine',.12)}
  if(name==='leave'){tone(659,.3,.05,'sine');tone(523,.4,.05,'sine',.12)}
  if(name==='start'){tone(262,1.4,.12,'sine');tone(392,1.3,.08,'sine',.15);tone(523,1.2,.06,'sine',.3)}
- if(name==='ending'){tone(196,3,.16,'sine');tone(294,2.8,.1,'sine',.3);tone(392,2.6,.08,'sine',.6);tone(587,2.4,.05,'sine',.9)}
+ if(name==='ending'){tone(196,6,.16,'sine');tone(294,5.6,.1,'sine',.4);tone(392,5.2,.08,'sine',.8);tone(587,4.8,.05,'sine',1.2);tone(784,4,.03,'sine',1.6)}
 }
 
 function sound(on) { if (on && !auCtx()) return; AU.on = on && !!AU.ctx; if (!AU.ctx) return; AU.ctx.resume && AU.ctx.resume(); AU.master.gain.setTargetAtTime(on ? 0.8 : 0, AU.ctx.currentTime, 0.5); if (on) auScene(AU.scene); }
@@ -269,7 +273,8 @@ const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke
 const lockLine = `<div class="lockline">${LOCK}이 카드를 마칠 때까지 두 사람 모두 역극이 잠깁니다</div>`;
 
 /* 연출 시간 (서버 엔진과 같은 값) */
-const T = { curtain: 4400, sysChar: 14, storySent: 3500, storyPara: 4500, storyTail: 5300, cardFrame: 600, cardImg: 1300, cardNoImg: 300, cardChar: 45, cardGain: 900, reveal: 4400 };
+const T = { curtain: 4400, sysChar: 14, storySent: 3500, storyPara: 4500, storyTail: 5300, cardFrame: 600, cardImg: 1300, cardNoImg: 300, cardChar: 45, cardGain: 900, reveal: 4400,
+  endBlack: 4200, epiChar: 70, epiGap: 1300, endTitle: 12700, lwSeal: 1400, lwFlip: 900, lwChar: 45, lwHold: 4000, lwFade: 1500, credits: 17600 };
 const sents = (p) => String(p).match(/[^.?!…]+[.?!…]+["”’]?\s*|[^.?!…]+$/g) || [p];
 
 async function act(type, extra = {}) {
@@ -281,7 +286,7 @@ async function act(type, extra = {}) {
 
 function leaveGame() {
   if (R.ch) { sb.removeChannel(R.ch); R.ch = null; } R.pres = undefined; R.wasLk = undefined; R.mvRound = undefined;
-  R.timers.forEach(clearTimeout); R.timers = []; R.id = null; R.room = null;
+  R.timers.forEach(clearTimeout); R.timers = []; R.id = null; R.room = null; endOff(); $('summ').hidden = true;
   $('ts').hidden = true; $('readbar').hidden = true; document.body.classList.remove('reading', 'scrolled', 'hidetop');
   if (AU.ctx) auScene([]);
 }
@@ -336,7 +341,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && R.
 
 function upsertEvent(e, quiet) {
   const i = R.events.findIndex((x) => x.id === e.id);
-  if (i >= 0) { R.events[i] = e; const n = R.shown.get(e.id); if (n) n.innerHTML = html(e); return; }
+  if (i >= 0) { const old = R.events[i]; const same = JSON.stringify(old.payload) === JSON.stringify(e.payload) && old.edited_at === e.edited_at;
+    R.events[i] = { ...e, _editing: old._editing }; if (same) return;            // 바뀌지 않은 기록은 다시 그리지 않는다 (진행 중인 연출 보호)
+    const n = R.shown.get(e.id); if (n) n.innerHTML = html(R.events[i]); return; }
   R.events.push(e); R.events.sort((a, b) => a.seq - b.seq); place(e, quiet);
 }
 
@@ -345,7 +352,7 @@ function html(e) {
   const p = e.payload || {};
   switch (e.kind) {
     case 'chapter': return `<div class="chapm">${esc(p.t)}</div>`;
-    case 'sys': return `<div class="sys k-${p.kind || 'sit'}"><div class="sh">${IC[p.kind] || IC.sit}${esc(p.lab)}${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''}</div><p data-tw>${esc(p.t)}</p>${p.kind === 'cue' ? cueRow(e) : ''}${p.goinv && S().explore && S().mode === 'explore' ? `<div class="cuerow">${!S().explore.done?.[R.seat] ? '<button class="cuebtn go" data-goinv>조사하러 가기</button>' : ''}<span>${xpTxt()}</span></div>` : ''}</div>`;
+    case 'sys': return `<div class="sys k-${p.kind || 'sit'}${p.final ? ' final' : ''}"><div class="sh">${IC[p.kind] || IC.sit}${esc(p.lab)}${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''}</div><p data-tw>${esc(p.t)}</p>${p.kind === 'cue' ? cueRow(e) : ''}${p.goinv && S().explore && S().mode === 'explore' ? `<div class="cuerow">${!S().explore.done?.[R.seat] ? '<button class="cuebtn go" data-goinv>조사하러 가기</button>' : ''}<span>${xpTxt()}</span></div>` : ''}</div>`;
     case 'note': return `<div class="note2">${esc(p.t)}</div>`;
     case 'npc': return `<div class="npc"><div class="nn">${esc(p.who)}</div><p>${fmt(p.t)}</p></div>`;
     case 'pick': return `<div class="pick"><b>${esc(P(e.actor).name)}</b>${esc(p.t)}<small>대화 선택</small></div>`;
@@ -358,7 +365,9 @@ function html(e) {
     case 'reveal': return `<div class="reveal"><div class="cl">동시 행동 공개</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><b>${esc(x.label)}</b><p>${fmt(x.t || '(말없이 선택했다.)')}</p></div>`).join('')}</div></div>`;
     case 'result': return `<div class="res"><div class="cl">행동 결과</div><p>${esc(p.t)}</p><ul>${(p.cost || []).map((c) => `<li><span>대가</span>${esc(c)}</li>`).join('')}${(p.fxt || []).map((c) => `<li><span>상태</span>${esc(c)}</li>`).join('')}${(p.unlock || []).map((c) => `<li><span>해금</span>${esc(c)}</li>`).join('')}</ul></div>`;
     case 'story': return `<div class="story"><div class="sl">${esc(p.lab)}</div>${(p.paras || []).map((x, i) => `<p class="${i ? '' : 'first'}">${sents(x).map((s) => `<span class="sn">${esc(s)}</span>`).join('')}</p>`).join('')}<div class="orn">◆</div></div>`;
-    case 'end': return `<div class="endcard"><small>엔딩 ${p.i} / ${(p.list || []).length}</small><h3>${esc(p.n)}</h3><ul class="endl">${(p.list || []).map((x) => `<li class="${x.id === p.eid ? 'on' : ''}">${esc(x.n)}${x.id === p.eid ? ' · 도달' : ''}<span>${esc(x.h)}</span></li>`).join('')}</ul></div>`;
+    case 'end': return `<div class="endcard"><small>엔딩 ${p.i} / ${(p.list || []).length}</small><h3>${esc(p.n)}</h3><ul class="endl">${(p.list || []).map((x) => `<li class="${x.id === p.eid ? 'on' : ''}">${x.id === p.eid ? esc(x.n) + ' · 도달' : '???'}<span>${x.id === p.eid ? '' : '힌트 · '}${esc(x.h)}</span></li>`).join('')}</ul><button class="btn sm" data-sum>결산 보기</button></div>`;
+    case 'ending': return p.epi ? `<div class="story epil"><div class="sl">에필로그 · ${esc(p.n)}</div>${p.epi.map((x) => `<p>${esc(x)}</p>`).join('')}<div class="orn">◆</div></div>` : '';
+    case 'lastword': return `<div class="reveal"><div class="cl">마지막 한 마디</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><p>${fmt(x)}</p></div>`).join('')}</div></div>`;
     default: return '';
   }
 }
@@ -393,25 +402,36 @@ function place(e, quiet) {
 function animate(e, d, showAt) {
   const p = e.payload || {}, el = snow() - showAt;
   const fresh = el < 1500;
-  if (fresh) { const k = { chapter: 'chapter', ending: 'ending', story: 'story', note: 'note', npc: 'npc', pick: 'pick', result: 'result' }[e.kind]; if (k) sfx(k); if (e.kind === 'rp' && e.actor !== R.seat) sfx('rp'); }
+  if (fresh) { const k = { chapter: 'chapter', story: 'story', note: 'note', npc: 'npc', pick: 'pick', result: 'result' }[e.kind]; if (k) sfx(k); if (e.kind === 'rp' && e.actor !== R.seat) sfx('rp'); }
   if (e.kind === 'npc') typeIn(d.querySelector('.npc p'), el, 32);
   if (e.kind === 'note') typeIn(d.querySelector('.note2'), el, 30, false);
   if (e.kind === 'result') typeIn(d.querySelector('.res p'), el, 24);
   if (e.kind === 'chapter') { if (el < T.curtain - 600) curtain({ top: p.top, small: p.small, big: p.big, dark: p.scene === 'dark' }, T.curtain - el); setScene(p.scene === 'dark'); if (p.audio) auScene(p.audio); }
-  if (e.kind === 'ending') { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene(false); }
+  if (e.kind === 'ending' && p.epi) runEnding(e, el);
+  if (e.kind === 'lastword') runLastword(e, el);
+  if (e.kind === 'ending' && !p.epi) { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene(false); }
   if (e.kind === 'story') playStory(d.querySelector('.story'), el);
   if (e.kind === 'sys') { const tw = d.querySelector('[data-tw]'); if (tw) typeIn(tw, el, T.sysChar); if (fresh) { sfx(p.sfx || (p.kind === 'explore' ? 'explore' : 'sys')); if (p.shake) jolt(); } }
   if (e.kind === 'reveal' && el < T.reveal) { const c = d.querySelector('.cards'); c.style.visibility = 'hidden'; const dr = document.createElement('div'); dr.className = 'drama'; dr.innerHTML = '두 사람의 선언이 모두 봉인되었습니다<small>공개합니다</small>'; d.prepend(dr); if (fresh) sfx('seal'); later(() => { dr.remove(); c.style.visibility = ''; d.classList.add('fresh'); sfx('crack'); sfx('card'); d.querySelectorAll('.card p').forEach((x) => typeIn(x, Math.max(0, el - 3300), 34, x === d.querySelector('.card p'))); toBottom(); }, Math.max(0, 2400 - el)); }
   if (e.kind === 'inv' && p.reveal) { if (fresh) sfx('inv'); playCard(d, el); }
   if (e.kind === 'inv' && !p.reveal && el < 1500 && p.revealed) sfx('card');
 }
+/* 이야기: 문장마다 정해진 시간 안에 타자기로 쳐진다 (두 화면 같은 박자) */
 function playStory(box, el) {
   const seq = []; let off = 0, first = true;
   box.querySelectorAll('p').forEach((p) => p.querySelectorAll('.sn').forEach((sn, si) => { if (first) first = false; else off += si === 0 ? T.storyPara : T.storySent; seq.push({ p, sn, at: off }); }));
-  const orn = box.querySelector('.orn'), ornAt = off + T.storySent;
+  seq.forEach((x, i) => { x.slot = (seq[i + 1]?.at ?? x.at + T.storySent) - x.at; });
+  const orn = box.querySelector('.orn'), ornAt = off + T.storySent, t0 = snow() - el;
   if (el >= ornAt) return;
   box.classList.add('anim');
-  for (const s of seq) { const f = () => { s.p.classList.add('on'); s.sn.classList.add('on'); toBottom(); }; if (el >= s.at) { s.p.classList.add('on'); s.sn.classList.add('on'); s.sn.style.transition = 'none'; } else R.timers.push(later(f, s.at - el)); }
+  for (const x of seq) {
+    const full = x.sn.textContent, per = Math.max(18, Math.min(70, x.slot * 0.75 / Math.max(1, full.length)));
+    const show = () => { x.p.classList.add('on'); x.sn.classList.add('on'); };
+    if (el >= x.at + full.length * per) { show(); continue; }
+    x.sn.textContent = '';
+    const go = () => { show(); x.sn.textContent = full; typeIn(x.sn, Math.max(0, snow() - t0 - x.at), per, 'soft'); toBottom(); };
+    if (el >= x.at) go(); else R.timers.push(later(go, x.at - el));
+  }
   R.timers.push(later(() => { orn.classList.add('on'); }, ornAt - el));
   R.timers.push(later(() => box.classList.remove('anim'), ornAt - el + 1600));
 }
@@ -431,7 +451,7 @@ function typeIn(node, el = 0, per = T.sysChar, snd = true) {
   if (el < 0) { node.style.minHeight = node.offsetHeight + 'px'; node.textContent = ''; node.innerHTML = ''; R.timers.push(later(() => { node.innerHTML = html0; node.style.minHeight = ''; typeIn(node, 0, per, snd); }, -el)); return; }
   const step = Math.max(1, Math.round(16 / per)), tick = per * step;
   node.style.minHeight = node.offsetHeight + 'px'; node.classList.add('twc'); node.textContent = full.slice(0, i); let k = 0;
-  const t = setInterval(() => { i += step; node.textContent = full.slice(0, i); if (snd && ++k % Math.max(1, Math.round(60 / tick)) === 0) sfx('type');
+  const t = setInterval(() => { i += step; node.textContent = full.slice(0, i); if (snd && ++k % Math.max(1, Math.round((snd === 'soft' ? 90 : 60) / tick)) === 0) sfx(snd === 'soft' ? 'type2' : 'type');
     if (i >= full.length) { clearInterval(t); node.innerHTML = html0; node.classList.remove('twc'); node.style.minHeight = ''; } }, tick);
 }
 /* 위쪽 바의 현 상황 요약 */
@@ -474,9 +494,10 @@ function drawAll() {
   $('title').textContent = st.title || R.room.scenario_title || ''; $('subt').textContent = st.subtitle || '';
   drawBgm(); drawProg();
   $('chap').textContent = st.chapter || ''; $('when').textContent = st.places && st.place ? `${st.places[st.place]?.n || ''} · ${st.clock || ''}` : '';
-  if (st.theme && !document.documentElement.classList.contains('thfade')) setTheme(R.room.status === 'ended' && st.ending ? (endTheme() || st.theme) : st.theme);
+  if (st.theme && !R.inSeq && !document.documentElement.classList.contains('thfade')) setTheme(st.ending ? (endTheme() || st.theme) : st.theme);
   if (!$('scene').innerHTML) setScene(false);
-  if (st.audio) auScene(st.audio);
+  if (st.audio && !R.inSeq) auScene(st.audio);
+  drawLw();
   renderParty(); counts(); drawMode(); drawCue(); drawAct(); drawLock();
   for (const [id, n] of R.shown) { const e = R.events.find((x) => x.id === id); if (e && (e.payload?.kind === 'cue' || e.payload?.goinv)) n.innerHTML = html(e); }
   if (open) refreshSheet();
@@ -493,7 +514,7 @@ function drawProg() {
 }
 function endTheme() { const e = [...R.events].reverse().find((x) => x.kind === 'ending'); return e?.payload?.theme || null; }
 
-const MN = { free: '자유 역극', explore: '탐색', dialog: 'NPC 대화', decision: '동시 행동 선언', move: '이동', after: '후일담' };
+const MN = { free: '자유 역극', explore: '탐색', dialog: 'NPC 대화', decision: '동시 행동 선언', move: '이동', lastword: '마지막 한 마디', after: '후일담' };
 const xpTxt = () => { const x = S().explore; if (!x) return ''; const mine = x.done?.[R.seat] || R.exploreSent; const n = (x.done?.A || (R.seat === 'A' && mine) ? 1 : 0) + (x.done?.B || (R.seat === 'B' && mine) ? 1 : 0); return `남은 조사 ${myLeft()}회 · 탐색 완료 ${n}/2명`; };
 function drawMode() {
   const st = S(), m = st.mode || 'free';
@@ -506,7 +527,7 @@ function drawMode() {
 }
 function drawLock() {
   clearTimeout(R.lockT); const st = S(), t = $('txt'), until = st.lockUntil || 0;
-  const cardLock = ['dialog', 'decision', 'move'].includes(st.mode);
+  const cardLock = ['dialog', 'decision', 'move', 'lastword'].includes(st.mode);
   const timeLock = until > snow();
   const notStarted = !['playing', 'ended'].includes(R.room?.status);
   const cueLock = !!st.cue?.lock;
@@ -521,14 +542,19 @@ function drawLock() {
 /* ── 예고 띠와 팝업 ── */
 function drawCue() {
   const c = S().cue, bar = $('cuebar');
-  if (!c) { bar.hidden = true; $('modebar').hidden = false; $('cuem').hidden = true; badge(); return; }
+  if (!c) { bar.hidden = true; $('modebar').hidden = false; $('cuem').hidden = true; R.cueO = false; badge(); return; }
   const n = (c.ok?.A ? 1 : 0) + (c.ok?.B ? 1 : 0), mine = !!c.ok?.[R.seat];
-  bar.hidden = false; $('modebar').hidden = true; bar.className = 'cuebar' + (mine ? '' : ' glow');
+  bar.hidden = false; $('modebar').hidden = true; bar.className = 'cuebar' + (c.final ? ' final' : '') + (mine ? '' : ' glow');
+  if (c.final && R.cueO === false && c.ok?.[other()] && !mine) toast(`${j(P(other()).name, '이', '가')} 끝을 맞이할 준비를 마쳤습니다`);
+  R.cueO = !!c.ok?.[other()];
+  if (c.final) { bar.innerHTML = `<div class="fl">마지막 예고<i></i><span class="cn">확인 ${n}/2</span><span class="typ" hidden></span></div><div class="ft"><p>${esc(c.t)}</p><button class="cuebtn go" id="cueopen">예고 보기</button></div>`; drawTyp(); if (!$('cuem').hidden) cuePop(); badge(); return; }
   bar.innerHTML = `<div class="cb1">${IC.cue}<span>${esc(c.lab)}</span><span class="gaptag">${esc(c.gap)}</span><span class="cn">· 확인 ${n}/2</span><span class="typ" hidden></span></div><div class="cb2"><span class="ctx2">${esc(c.t)}</span><button class="cuebtn go" id="cueopen">예고 보기</button></div>`;
   drawTyp(); if (!$('cuem').hidden) cuePop(); badge();
 }
 function cuePop() {
   const c = S().cue; if (!c) return; if ($('cuem').hidden) sfx('open'); const n = (c.ok?.A ? 1 : 0) + (c.ok?.B ? 1 : 0), mine = !!c.ok?.[R.seat];
+  $('cuem').classList.toggle('final', !!c.final);
+  if (c.final) { $('cuemb').innerHTML = `<div class="fk">마지막 예고</div><h2 class="fh">${esc(c.lab.replace(/^마지막 예고 · /, ''))}</h2><p class="cmt">${esc(c.t)}</p><p class="fw">이 예고를 확인하면 이야기가 끝납니다.<br><b>두 사람 모두 확인하면 엔딩이 시작되며, 되돌릴 수 없습니다.</b><br><small>확인 ${n}/2</small></p><div class="mrow"><button class="btn" data-cclose>아직 아니에요</button><button class="btn p" data-cgo ${mine ? 'disabled' : ''}>${mine ? `상대를 기다리는 중 (${n}/2)` : '끝을 맞이하기'}</button></div>`; $('cuem').hidden = false; return; }
   $('cuemb').innerHTML = `<h2 class="cmh">${IC.cue}${esc(c.lab)}<span class="gaptag">${esc(c.gap)}</span></h2><p class="cmt">${esc(c.t)}</p><p class="muted" style="margin:0 0 14px">확인 ${n}/2 · 역극이 충분하면 눌러 주세요</p><div class="mrow"><button class="btn" data-cclose>닫기</button><button class="btn p" data-cgo ${mine ? 'disabled' : ''}>${mine ? `상대를 기다리는 중 (${n}/2)` : '다음 상황 진행'}</button></div>`;
   $('cuem').hidden = false;
 }
@@ -663,7 +689,7 @@ function refreshSheet() {
   if (tab === 'items') { const it = R.priv.items || []; sh.innerHTML = `<h3>소지품</h3>${it.length ? `<ul>${it.map((i) => `<li class="${i.priv ? 'p' : ''}"><button class="itb" data-card="${esc(i.ref)}">${esc(i.n)}${i.priv ? '<span class="ptag">나에게만 표시됩니다</span>' : ''}</button></li>`).join('')}</ul><p class="muted" style="margin-top:10px">항목을 누르면 조사했을 때의 기록을 다시 볼 수 있습니다.</p>` : '<p class="muted">아직 가진 것이 없다.</p>'}`; }
   if (tab === 'clues') { const pl = st.places?.[st.place] || {}; const cl = [...(st.clues || []).map((c) => ({ c })), ...(R.priv.clues || []).map((c) => ({ c, p: 1 }))]; sh.innerHTML = `<h3>${esc(pl.n || '')}</h3><p class="muted" style="margin:0 0 14px">${esc(pl.d || '')}</p><div class="sec">단서 목록</div>${cl.length || (st.world || []).length ? `<ul>${cl.map((x) => `<li class="${x.p ? 'p' : ''}">${esc(x.c)}${x.p ? '<span class="ptag">나에게만 표시됩니다</span>' : ''}</li>`).join('')}${(st.world || []).map((w) => `<li>${esc(w)}<span class="muted">남은 결과</span></li>`).join('')}</ul>` : '<p class="muted">아직 기록한 단서가 없다.</p>'}`; }
   if (tab === 'map') { sh.innerHTML = `<h3>지도</h3><div class="map">${(st.mapOrder || []).map((id) => { const s = carState(id); return `<div class="car ${s}"><b>${esc(s === 'unknown' ? '???' : st.places[id]?.n)}</b><small>${{ here: '현재 위치', unknown: '알 수 없음', locked: '잠김', open: (st.visited || []).includes(id) ? '가 본 곳' : '갈 수 있음' }[s]}</small></div>`; }).join('')}</div><p class="muted">이동은 시스템이 제안할 때만 할 수 있습니다.</p>`; }
-  if (tab === 'arch') { sh.innerHTML = `<h3>플레이 기록</h3><p class="muted">기록 ${R.events.length}개 · 두 사람 모두 언제든 다시 볼 수 있습니다.</p><textarea readonly id="txtout"></textarea><div class="mrow" style="margin-top:8px"><button class="btn" id="cp">TXT로 복사</button></div>`; $('txtout').value = toTxt(); }
+  if (tab === 'arch') { sh.innerHTML = `<h3>플레이 기록</h3><p class="muted">두 사람 모두 언제든 다시 볼 수 있습니다.</p><textarea readonly id="txtout"></textarea><div class="mrow" style="margin-top:8px"><button class="btn" id="cp">TXT로 복사</button></div>`; $('txtout').value = toTxt(); }
 }
 function toTxt() {
   return R.events.map((e) => { const p = e.payload || {}, t = `[${hhmm(e.created_at)}] `, nm = (w) => P(w).name; switch (e.kind) {
@@ -673,6 +699,8 @@ function toTxt() {
     case 'inv': return `${t}[${nm(p.w)} — 조사: ${p.n}]\n${p.t}${p.gain ? '\n+ ' + p.gain : ''}`;
     case 'reveal': return `${t}[SYSTEM — 동시 행동 공개]\n${nm('A')}: ${p.a.label}\n${p.a.t}\n${nm('B')}: ${p.b.label}\n${p.b.t}`;
     case 'result': return `${t}[SYSTEM — 행동 결과]\n${p.t}\n${(p.cost || []).map((c) => '대가: ' + c).join('\n')}${(p.fxt || []).map((c) => '\n상태: ' + c).join('')}\n${(p.unlock || []).map((c) => '해금: ' + c).join('\n')}`;
+    case 'ending': return p.epi ? `── 에필로그 · ${p.n} ──\n${p.epi.join('\n\n')}` : '';
+    case 'lastword': return `${t}[SYSTEM — 마지막 한 마디]\n${nm('A')}: ${p.a}\n${nm('B')}: ${p.b}`;
     case 'end': return `${t}[ENDING ${p.i}] ${p.n}`; default: return ''; } }).filter(Boolean).join('\n\n');
 }
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) sheet(b.dataset.tab); });
@@ -708,7 +736,7 @@ $('txt').addEventListener('input', () => { grow(); if (R.ch && Date.now() - typS
 $('txt').addEventListener('focus', () => { $('comp').classList.add('open'); later(badge, 50); });
 $('txt').addEventListener('blur', () => later(() => { if (document.activeElement !== $('txt') && !$('txt').value.trim()) { $('comp').classList.remove('open'); $('txt').style.height = ''; badge(); } }, 150));
 const typHtml = () => `<span class="tn">${esc(P(other()).name)}</span> 작성 중<span class="tdots"><b></b><b></b><b></b></span>`;
-function drawTyp() { document.querySelectorAll('.dock .typ').forEach((t) => { t.innerHTML = typHtml(); t.hidden = !R.typing || ['dialog', 'decision', 'move'].includes(S().mode); }); }
+function drawTyp() { document.querySelectorAll('.dock .typ').forEach((t) => { t.innerHTML = typHtml(); t.hidden = !R.typing || ['dialog', 'decision', 'move', 'lastword'].includes(S().mode); }); }
 $('log').addEventListener('click', async (e) => {
   const find = (k) => R.events.find((x) => x.id === +e.target.closest(`[data-${k}]`).dataset[k]);
   if (e.target.closest('[data-edit]')) { const x = find('edit'); x._editing = true; R.shown.get(x.id).innerHTML = html(x); return; }
@@ -718,6 +746,7 @@ $('log').addEventListener('click', async (e) => {
     R.shown.get(x.id).innerHTML = html(x); return; }
   if (e.target.closest('[data-ill]')) { const x = find('ill'); if (x) showIll(x.payload); return; }
   if (e.target.closest('[data-goinv]')) openInv();
+  if (e.target.closest('[data-sum]')) openSummary();
 });
 
 /* ── 캐릭터 수정 (이름, 사진) ── */
@@ -739,6 +768,196 @@ $('psave').addEventListener('click', async () => {
   $('pm').hidden = true; await loadAll(false); $('log').innerHTML = ''; R.shown = new Map(); R.events.forEach((e) => place(e, true)); if (!$('ts').hidden) titleScreen();
 });
 
+/* ============================================================
+   엔딩 연출: 암전 → 엔딩 글 → 엔딩 이름 → 마지막 한 마디 → 크레딧 → 결산
+   (모든 단계가 서버가 정한 시각(showAt) 기준이라 두 화면이 같은 박자로 본다)
+   ============================================================ */
+const endEv = () => [...R.events].reverse().find((x) => x.kind === 'ending' && x.payload?.epi);
+const lwEv = () => [...R.events].reverse().find((x) => x.kind === 'lastword');
+function endOn() { $('endseq').hidden = false; document.body.classList.add('endseq'); requestAnimationFrame(() => $('endseq').classList.add('on')); }
+function endOff() { const q = $('endseq'); if (!q) return; q.classList.remove('on'); document.body.classList.remove('endseq'); $('estage').className = 'estage'; $('estage').innerHTML = ''; $('credits').classList.remove('on'); q.hidden = true; R.endPhase = null; R.inSeq = false; }
+const stageSet = (h) => { const s = $('estage'); s.classList.remove('on'); s.innerHTML = h; requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on'))); return s; };
+function endTimes(epi) { let t = T.endBlack; const at = epi.map((x) => { const a = t; t += String(x).length * T.epiChar + T.epiGap; return a; }); return { at, epiEnd: t, titleAt: t + 3100, lwAt: t + T.endTitle }; }
+async function runEnding(e, el) {
+  const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), rid = R.id, tm = endTimes(p.epi);
+  if (el >= tm.lwAt) return;
+  const U = (ms) => new Promise((r) => R.timers.push(later(r, Math.max(0, s0 + ms - snow()))));
+  const live = () => R.id === rid;
+  R.inSeq = true; R.endPhase = 'seq'; endOn(); if (el < 1500) { sfx('fade'); auScene([]); } else auScene([]);
+  if (snow() - s0 < tm.epiEnd + 1500) {
+    await U(T.endBlack); if (!live()) return;
+    const box = stageSet('<div class="epi"></div>').firstChild;
+    for (let i = 0; i < p.epi.length; i++) {
+      const txt = String(p.epi[i]), endAt = tm.at[i] + txt.length * T.epiChar;
+      const q = document.createElement('p'); q.textContent = txt;
+      if (snow() - s0 >= endAt) { box.append(q); continue; }
+      await U(tm.at[i]); if (!live()) return; box.append(q); typeIn(q, snow() - s0 - tm.at[i], T.epiChar, 'soft');
+    }
+    await U(tm.epiEnd + 1500); if (!live()) return; $('estage').classList.remove('on');
+  }
+  await U(tm.titleAt); if (!live()) return;
+  const st = stageSet(`<div class="etitle"><small>ENDING ${p.i} / ${p.total}</small><h2>${esc(p.n)}</h2></div>`), et = st.firstChild;
+  later(() => et.classList.add('on'), 300);
+  await U(tm.titleAt + 1900); if (!live()) return;
+  et.classList.add('on2'); sfx('ending'); if (p.theme) setTheme(p.theme, true); if (p.audio) { R.inSeq = false; auScene(p.audio); R.inSeq = true; }
+  await U(tm.lwAt - 1600); if (!live()) return; $('estage').classList.remove('on');
+  await U(tm.lwAt); if (!live()) return;
+  R.inSeq = false; R.endPhase = null; drawLw();
+}
+/* 마지막 한 마디 입력: 위아래 띠가 다가와 좁은 틈만 남는다 (다시 접속해도 이 화면으로 돌아온다) */
+function drawLw() {
+  const st = S();
+  if (st.mode !== 'lastword') { if (R.endPhase === 'lw') later(() => { if (R.endPhase === 'lw' && S().mode !== 'lastword') endOff(); }, 1500); return; }
+  if (R.endPhase === 'seq' || R.endPhase === 'reveal') return;
+  const sealed = st.lw?.sealed || {}, mine = !!sealed[R.seat];
+  if (R.endPhase !== 'lw') { R.endPhase = 'lw'; endOn(); $('endseq').classList.add('slit'); const en = endEv(); if (en?.payload?.theme) setTheme(en.payload.theme); if (en?.payload?.audio) auScene(en.payload.audio);
+    stageSet(`<div class="lw2"><div class="k">마지막 한 마디</div><div id="lwbox"></div><div class="lwo" id="lwo"></div></div>`); R.lwShown = null; }
+  const box = $('lwbox'); if (!box) return;
+  if (mine && R.lwShown !== 'sealed') { R.lwShown = 'sealed'; const cur = $('lwt');
+    const sealHtml = '<div class="lwseal"><span class="sealmark">◆</span>봉인했습니다 · 상대의 한 마디를 기다립니다</div>';
+    if (cur) { cur.classList.add('sealing'); $('lwact')?.remove(); later(() => { if ($('lwbox')) $('lwbox').innerHTML = sealHtml; }, 1200); } else box.innerHTML = sealHtml; }
+  else if (!mine && R.lwShown !== 'input') { R.lwShown = 'input';
+    box.innerHTML = '<input id="lwt" class="lwline" maxlength="120" autocomplete="off" placeholder="이 밤의 끝에서, 한 줄만"><div class="lwact" id="lwact"><span class="lwerr" id="lwe"></span><span class="lwh">상대가 볼 수 없게 봉인되고, 두 사람이 모두 적으면 함께 공개됩니다</span><button class="btn sm" id="lws" type="button">봉인하기</button></div>';
+    const send = async () => { const v = $('lwt').value.trim(); if (!v) { $('lwe').textContent = '한 줄을 적어 주세요'; return; } $('lws').disabled = true; $('lwt').readOnly = true; const r = await act('lastword', { text: v }); if (!r) { $('lws').disabled = false; $('lwt').readOnly = false; } else sfx('seal'); };
+    $('lwt').addEventListener('input', () => ($('lwe').textContent = ''));
+    $('lwt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
+    $('lws').addEventListener('click', send); later(() => $('lwt')?.focus(), 400); }
+  $('lwo').textContent = sealed[other()] ? `${j(P(other()).name, '이', '가')} 봉인했습니다` : '';
+}
+/* 공개: 틈이 조금 넓어지고, 영화 자막처럼 한 사람씩 */
+async function runLastword(e, el) {
+  const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), rid = R.id;
+  const la = String(p.a).length, lb = String(p.b).length;
+  const flipAt = T.lwSeal, typeAt = flipAt + T.lwFlip, holdEnd = typeAt + Math.max(la, lb) * T.lwChar + T.lwHold, credAt = holdEnd + T.lwFade, sumAt = credAt + T.credits;
+  const per = Math.min(T.lwChar, (Math.max(la, lb) * T.lwChar + 1300) / Math.max(1, la + lb)), bAt = typeAt + la * per + 900;
+  if (el >= sumAt) return;
+  const U = (ms) => new Promise((r) => R.timers.push(later(r, Math.max(0, s0 + ms - snow()))));
+  const live = () => R.id === rid;
+  R.endPhase = 'reveal'; endOn(); const q = $('endseq'); q.classList.add('slit', 'slit2');
+  const en = endEv(); if (en?.payload?.theme) setTheme(en.payload.theme);
+  if (snow() - s0 < holdEnd) {
+    if (snow() - s0 < flipAt) { stageSet('<div class="lw2"><div class="k">마지막 한 마디</div><div class="lwseal"><span class="sealmark">◆</span><span class="sealmark">◆</span>두 사람의 한 마디가 모두 봉인되었습니다</div></div>'); await U(flipAt); if (!live()) return; }
+    const sub = (w, x) => `<div class="subt2" data-w="${w}"><p>${fmt(x)}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div>`;
+    stageSet(`<div class="lw2 rv">${sub('A', p.a)}${sub('B', p.b)}</div>`);
+    const [A, B] = [...$('estage').querySelectorAll('.subt2')]; B.classList.add('wait');
+    if (snow() - s0 < typeAt) { sfx('page'); await U(typeAt); if (!live()) return; }
+    A.classList.add('on'); typeIn(A.querySelector('p'), snow() - s0 - typeAt, per, 'soft');
+    if (snow() - s0 < bAt) { await U(bAt); if (!live()) return; }
+    A.classList.add('dim'); B.classList.remove('wait'); B.classList.add('on'); if (snow() - s0 < bAt + 600) sfx('page'); typeIn(B.querySelector('p'), snow() - s0 - bAt, per, 'soft');
+    await U(holdEnd); if (!live()) return; $('estage').classList.remove('on');
+  }
+  q.classList.remove('slit', 'slit2');
+  if (snow() - s0 < sumAt - 2000) {
+    await U(credAt); if (!live()) return;
+    const st = S(), date = new Date(en?.created_at || Date.now()).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    const roll = $('roll');
+    roll.innerHTML = `<p class="t">${esc(st.title || '')}</p>${st.subtitle ? `<p class="s">${esc(st.subtitle)}</p>` : ''}<div class="k">등장인물</div><div class="v">${esc(P('A').name)}</div><div class="v">${esc(P('B').name)}</div><div class="k">엔딩</div><div class="v">${esc(en?.payload?.n || '')}</div><div class="k">플레이</div><div class="v">${esc(date)}</div><div class="end">Scenario Table</div>`;
+    const done = Math.max(0, snow() - s0 - credAt);
+    roll.classList.remove('go'); roll.style.transitionDuration = Math.max(1, 16500 - done) / 1000 + 's'; void roll.offsetWidth;
+    $('credits').classList.add('on'); later(() => roll.classList.add('go'), 300);
+  }
+  await U(sumAt); if (!live()) return;
+  /* 결산 카드가 뒤에서 떠오르고, 검은 띠가 물러난다 */
+  $('credits').classList.remove('on'); setTheme(en?.payload?.theme || S().theme || 'dark'); auScene(S().audio || []); openSummary(true);
+  q.classList.remove('on'); later(() => { if (R.endPhase === 'reveal') endOff(); }, 2300);
+}
+
+/* ── 결산 ── */
+function summary() {
+  const st = S(), en = endEv(), lw = lwEv(), max = st.stats?.max || 4;
+  const t0 = Date.parse(R.events[0]?.created_at || R.room?.created_at), t1 = Date.parse(en?.created_at || Date.now());
+  const mins = Math.max(1, Math.round((t1 - t0) / 60000));
+  const ends = (en?.payload?.list || []).map((x) => ({ ...x, on: x.id === en?.payload?.id }));
+  return {
+    title: st.title || R.room?.scenario_title || '', sub: st.subtitle || '', n: en?.payload?.n || R.room?.ending_name || '', i: en?.payload?.i, total: en?.payload?.total || ends.length,
+    date: new Date(t1).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
+    time: mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`,
+    clues: (st.clues || []).length + (R.priv.clues || []).length,
+    picks: R.events.filter((x) => x.kind === 'reveal').map((x) => ({ A: x.payload.a?.label, B: x.payload.b?.label })),
+    words: lw ? { A: lw.payload.a, B: lw.payload.b } : null, ends, max,
+    who: ['A', 'B'].map((w) => { const pub = R.players[w] || {}; return { w, name: P(w).name, img: P(w).img, hp: pub.hp ?? max, mp: pub.mp ?? max, st: (pub.st || []).map((x) => x.n) }; }),
+  };
+}
+/* 결산 화면: 저장 이미지와 같은 '게임 결과 화면' 모양. 배경에 장면 그림을 블러로 */
+function openSummary(fromSeq) {
+  const d = summary(); if (!d.n) return;
+  const bar = (v, m, c) => `<span class="sb ${c}"><i style="width:${v / m * 100}%"></i></span>`;
+  const subt = (w, x) => `<div class="qs"><p>${fmt(x)}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div>`;
+  $('scard').innerHTML = `<div class="shead"><span>SCENARIO TABLE · 플레이 기록</span><span>${esc(d.date)}</span></div>
+    <div class="sban"><img src="${sceneURL(false)}" alt=""><div><h1 class="stt">${esc(d.title)}</h1>${d.sub ? `<div class="ssubt">${esc(d.sub)}</div>` : ''}</div></div>
+    <div class="sbx send"><small>ENDING ${d.i || ''} / ${d.total}</small><h2>${esc(d.n)}</h2></div>
+    <div class="sp">${d.who.map((x) => `<div class="sbx spc">${av(P(x.w))}<div><b class="nm ${x.w}">${esc(x.name)}</b><div class="sr"><span>체력</span>${bar(x.hp, d.max, '')}<em>${x.hp}/${d.max}</em></div><div class="sr"><span>정신력</span>${bar(x.mp, d.max, 'm')}<em>${x.mp}/${d.max}</em></div>${x.st.length ? `<div class="sst2">${x.st.map((n) => `<span class="stk">${esc(n)}</span>`).join('')}</div>` : ''}</div></div>`).join('')}</div>
+    <div class="sg"><div class="sbx"><small>플레이 시간</small><b>${d.time}</b></div><div class="sbx"><small>찾은 단서</small><b>${d.clues}개</b></div></div>
+    ${d.words ? `<div class="ssec">마지막 한 마디</div><div class="sbx swords">${subt('A', d.words.A)}${subt('B', d.words.B)}</div>` : ''}
+    ${d.picks.length ? `<div class="ssec">결정적 선택</div>${d.picks.map((x) => `<div class="sch"><div class="sbx"><small class="nm A">${esc(P('A').name)}</small>${esc(x.A || '')}</div><div class="sbx"><small class="nm B">${esc(P('B').name)}</small>${esc(x.B || '')}</div></div>`).join('')}` : ''}
+    <div class="ssec">엔딩 목록</div><ul class="sends">${d.ends.map((x) => `<li class="sbx ${x.on ? 'on' : ''}">${x.on ? esc(x.n) : '???'}<span>${x.on ? '도달' : '힌트 · ' + esc(x.h)}</span></li>`).join('')}</ul>
+    <div class="mrow"><button class="btn" data-sv>이미지로 저장</button><button class="btn" data-sr>기록 읽기</button><button class="btn p" data-sc>후일담 이어가기</button></div>
+    <div class="sfoot">Scenario Table</div>`;
+  const m = $('summ'); m.classList.toggle('rise', !!fromSeq); m.hidden = false; m.scrollTop = 0;
+}
+$('summ').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-sc]')) { $('summ').hidden = true; toBottom(); return; }
+  if (e.target.closest('[data-sr]')) { $('summ').hidden = true; document.body.classList.add('reading'); $('readbar').hidden = false; scrollTo({ top: 0 }); $('logwrap').scrollTop = 0; return; }
+  const b = e.target.closest('[data-sv]'); if (b) { b.disabled = true; b.textContent = '만드는 중…'; try { await saveSummary(); b.textContent = '저장했습니다'; } catch (err) { b.textContent = '저장하지 못했습니다'; } later(() => { b.disabled = false; b.textContent = '이미지로 저장'; }, 2500); }
+});
+/* 결산 이미지: 게임 결과 화면 모양 + 장면 그림을 블러로 깐 배경 */
+const loadImg = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+async function avatarImg(url) { if (!url) return null; try { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) return null; return await loadImg(URL.createObjectURL(await r.blob())); } catch (_) { return null; } }
+async function saveSummary() {
+  const d = summary(), W = 1080, H = 2600, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  await Promise.all(['400 20px "Noto Sans KR"', '700 20px "Noto Sans KR"', '600 40px "Noto Serif KR"', '400 20px "Gowun Batang"'].map((f) => document.fonts.load(f).catch(() => 0)));
+  const [bgi, ...avs] = await Promise.all([loadImg(sceneURL(false)).catch(() => null), ...d.who.map((x) => avatarImg(x.img))]);
+  const F = (w, sz, fam = 'Noto Sans KR') => `${w} ${sz}px "${fam}"`;
+  const text = (s, x, y, f, col, al = 'left') => { g.font = f; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
+  const rr = (x, y, w, h, r, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); } };
+  const wrap = (s, x, y, maxW, lh, f, col, maxLines = 3) => { g.font = f; const out = []; let line = ''; for (const ch of String(s)) { if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); out.slice(0, maxLines).forEach((l, i) => text(i === maxLines - 1 && out.length > maxLines ? l.slice(0, -1) + '…' : l, x, y + i * lh, f, col)); return Math.min(out.length, maxLines) * lh; };
+  const M = 36, IW = W - M * 2, PANEL = '#121211b8', LINE = '#d6d3cc40', INK = '#ebe9e4', DIM = '#a3a19b', COL = { A: '#a9bccc', B: '#d9b29b' };
+  let y = M;
+  // 머리 띠
+  rr(M, y, IW, 64, 14, '#0b0b0bd9', LINE); text('SCENARIO TABLE  ·  플레이 기록', M + 26, y + 41, F(500, 20), DIM); text(d.date, W - M - 26, y + 41, F(400, 20), DIM, 'right'); y += 82;
+  // 제목과 엔딩
+  { const bh = 300; g.save(); g.beginPath(); g.roundRect(M, y, IW, bh, 16); g.clip(); g.fillStyle = '#161615'; g.fillRect(M, y, IW, bh);   // 제목 배너: 블러 장면 그림
+    if (bgi) { g.filter = 'blur(12px) brightness(.85)'; const sc = Math.max((IW + 80) / bgi.width, (bh + 80) / bgi.height); g.drawImage(bgi, M + (IW - bgi.width * sc) / 2, y + (bh - bgi.height * sc) / 2, bgi.width * sc, bgi.height * sc); g.filter = 'none'; }
+    const gg = g.createLinearGradient(0, y, 0, y + bh); gg.addColorStop(0, '#0d0d0c14'); gg.addColorStop(0.5, '#0d0d0c59'); gg.addColorStop(1, '#0d0d0ceb'); g.fillStyle = gg; g.fillRect(M, y, IW, bh); g.restore(); rr(M, y, IW, bh, 16, null, LINE);
+    wrap(d.title, M + 30, y + bh - (d.sub ? 78 : 36), IW - 60, 52, F(600, 44, 'Noto Serif KR'), INK, 1); if (d.sub) text(d.sub, M + 30, y + bh - 32, F(400, 22), '#cfcdc7');
+    y += bh; }
+  y += 18; rr(M, y, IW, 120, 16, PANEL, '#d6d3cc66'); text(`ENDING ${d.i || ''} / ${d.total}`, M + 30, y + 44, F(500, 20), DIM); text(d.n, M + 30, y + 94, F(600, 40, 'Noto Serif KR'), INK); y += 150;
+  // 두 사람
+  const pw = (IW - 24) / 2, ph = 250;
+  d.who.forEach((x, k) => { const px = M + k * (pw + 24); rr(px, y, pw, ph, 16, PANEL, LINE);
+    const cx = px + 74, cy = y + 80, R0 = 46; g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, Math.PI * 2); g.closePath(); g.clip();
+    if (avs[k]) { const im = avs[k], s = Math.max(R0 * 2 / im.width, R0 * 2 / im.height); g.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s); }
+    else { g.fillStyle = k ? '#c79a80' : '#8fa4b6'; g.fillRect(cx - R0, cy - R0, R0 * 2, R0 * 2); text((x.name.trim()[0] || '?'), cx, cy + 14, F(700, 38, 'Gowun Batang'), '#100e0c', 'center'); }
+    g.restore(); g.beginPath(); g.arc(cx, cy, R0, 0, Math.PI * 2); g.strokeStyle = '#ffffff33'; g.lineWidth = 2; g.stroke();
+    text(x.name, px + 140, y + 74, F(700, 30), COL[x.w]); text(k ? '' : '', px + 140, y + 100, F(400, 18), DIM);
+    [['체력', x.hp, '#d6d3cc'], ['정신력', x.mp, '#a9bccc']].forEach(([lab, v, col], i) => { const by = y + 140 + i * 36; text(lab, px + 30, by + 8, F(400, 18), DIM); rr(px + 110, by - 4, pw - 210, 10, 5, '#ffffff1f'); rr(px + 110, by - 4, (pw - 210) * v / d.max, 10, 5, col); text(`${v}/${d.max}`, px + pw - 30, by + 8, F(500, 18), INK, 'right'); });
+    let sx = px + 30; const sy = y + 214; g.font = F(400, 16); for (const n of x.st) { const w = g.measureText(n).width + 20; if (sx + w > px + pw - 20) break; rr(sx, sy - 18, w, 28, 8, '#d6d3cc26'); text(n, sx + 10, sy + 2, F(400, 16), INK); sx += w + 8; } });
+  y += ph + 24;
+  // 기록 숫자
+  const bw = (IW - 16) / 2; [['플레이 시간', d.time], ['찾은 단서', d.clues + '개']].forEach(([k, v], i) => { const bx = M + i * (bw + 16); rr(bx, y, bw, 100, 14, PANEL, LINE); text(k, bx + 24, y + 38, F(400, 18), DIM); text(v, bx + 24, y + 78, F(500, 30), INK); }); y += 130;
+  // 결정적 선택, 마지막 한 마디
+  const pair = (title, rows) => { if (!rows.length) return; text(title, M, y + 22, F(500, 18), DIM); y += 40; for (const r of rows) { const hh = 120; [['A', r.A], ['B', r.B]].forEach(([w, v], i) => { const bx = M + i * (pw + 24); rr(bx, y, pw, hh, 14, PANEL, LINE); text(P(w).name, bx + 22, y + 34, F(700, 18), COL[w]); wrap(String(v || '').replace(/[()]/g, ''), bx + 22, y + 70, pw - 44, 30, F(400, 22, 'Gowun Batang'), INK, 2); }); y += hh + 16; } y += 14; };
+  if (d.words) { // 마지막 한 마디: 영화 자막처럼 가운데에 크게
+    text('마지막 한 마디', M, y + 22, F(500, 18), DIM); y += 40;
+    const lines = (str, f, maxW) => { g.font = f; const out = []; let line = ''; for (const ch of String(str)) { if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out.slice(0, 3); };
+    const qf = F(400, 30, 'Gowun Batang'), blocks = ['A', 'B'].map((w) => ({ w, ls: lines(d.words[w], qf, IW - 120) }));
+    const bh = 50 + blocks.reduce((a, b) => a + b.ls.length * 44, 0) + 76 + 6; rr(M, y, IW, bh, 16, PANEL, LINE); let yy = y + 50;
+    blocks.forEach((b, k) => { b.ls.forEach((l) => { text(l, W / 2, yy, qf, INK, 'center'); yy += 44; });
+      const nmW = (g.font = F(700, 18), g.measureText(P(b.w).name).width), cx = W / 2 - (nmW + 34) / 2 + 12;
+      g.save(); g.beginPath(); g.arc(cx, yy - 6, 12, 0, Math.PI * 2); g.clip(); if (avs[k]) { const im = avs[k], sc = Math.max(24 / im.width, 24 / im.height); g.drawImage(im, cx - im.width * sc / 2, yy - 6 - im.height * sc / 2, im.width * sc, im.height * sc); } else { g.fillStyle = k ? '#c79a80' : '#8fa4b6'; g.fillRect(cx - 12, yy - 18, 24, 24); } g.restore();
+      text(P(b.w).name, cx + 20, yy, F(700, 18), COL[b.w]); yy += 26 + (k ? 0 : 24); });
+    y += bh + 30; }
+  pair('결정적 선택', d.picks);
+  // 엔딩 목록
+  text('엔딩 목록', M, y + 22, F(500, 18), DIM); y += 40;
+  for (const x of d.ends) { rr(M, y, IW, 56, 12, x.on ? '#1e1e1de0' : PANEL, x.on ? '#d6d3cc99' : LINE); text(x.on ? x.n : '???', M + 22, y + 36, F(x.on ? 600 : 400, 22, x.on ? 'Noto Serif KR' : 'Noto Sans KR'), x.on ? INK : DIM); text(x.on ? '도달' : '힌트 · ' + x.h, W - M - 22, y + 36, F(400, 16), DIM, 'right'); y += 66; }
+  y += 16; text('Scenario Table', W / 2, y + 20, F(600, 22, 'Noto Serif KR'), DIM, 'center'); y += 50;
+  // 잘라 내고 배경(블러 장면)을 깔기
+  const out = document.createElement('canvas'); out.width = W; out.height = y; const o = out.getContext('2d');
+  o.fillStyle = '#0d0d0c'; o.fillRect(0, 0, W, y); o.drawImage(c, 0, 0);
+  const a = document.createElement('a'); a.download = `ScenarioTable_${d.title}_${d.n}.png`.replace(/\s+/g, ''); a.href = out.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
+}
+
 /* ── 제목 화면 ── */
 function titleScreen() {
   const ts = $('ts'), c = $('tsc'), st = S(), status = R.room?.status;
@@ -757,7 +976,7 @@ function titleScreen() {
     return;
   }
   const ended = status === 'ended';
-  c.innerHTML = `<h1>${title}</h1><div class="tsub">${ended ? '엔딩 · ' + esc(R.room.ending_name || '') : esc(st.chapter || '') + ' · 진행 중'}</div><div class="tsmeta">${new Date(R.room.created_at).toLocaleDateString('ko-KR')} 시작 · 기록 ${R.events.length}개</div><div class="tsp">${row(R.seat, '접속함', true)}${row(other(), online ? '접속함' : '접속하지 않음', online)}</div><div class="tsb">${ended ? '<button class="btn p" data-ts="go">후일담 이어가기</button><button class="btn" data-ts="read">기록 읽기</button>' : '<button class="btn p" data-ts="go">이어서 하기</button>'}<a class="btn" href="#/">내 방 목록</a></div>`;
+  c.innerHTML = `<h1>${title}</h1><div class="tsub">${ended ? '엔딩 · ' + esc(R.room.ending_name || '') : esc(st.chapter || '') + ' · 진행 중'}</div><div class="tsmeta">${new Date(R.room.created_at).toLocaleDateString('ko-KR')} 시작</div><div class="tsp">${row(R.seat, '접속함', true)}${row(other(), online ? '접속함' : '접속하지 않음', online)}</div><div class="tsb">${ended ? '<button class="btn p" data-ts="go">후일담 이어가기</button><button class="btn" data-ts="read">기록 읽기</button>' : '<button class="btn p" data-ts="go">이어서 하기</button>'}<a class="btn" href="#/">내 방 목록</a></div>`;
 }
 function closeTs() { const ts = $('ts'); ts.classList.add('out'); later(() => { ts.hidden = true; }, 900); }
 $('ts').addEventListener('click', async (e) => {
