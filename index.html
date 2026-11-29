@@ -6,7 +6,7 @@
 <title>Scenario Table</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%23c9ab76%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -51,12 +51,21 @@
 
 <!-- 게임 -->
 <div class="app" id="v-game" hidden>
+  <aside class="side" id="side" aria-label="캐릭터와 자료">
+    <div class="slab">캐릭터 상태</div>
+    <div class="stcard" id="party2"></div>
+    <div class="sidetabs" id="sidetabs"></div>
+    <div class="prog" id="prog"></div>
+  </aside>
+  <div class="main">
   <header class="tbar" id="tbar">
     <div class="tl">
-      <h1 id="title"></h1>
+      <h1><span id="title"></span><span class="subt" id="subt"></span></h1>
       <div class="sub"><span id="chap"></span> · <span id="when"></span></div>
+      <p class="nowsit" id="nowsit" hidden></p>
     </div>
     <div class="right">
+      <button class="bgm" id="bgm" type="button" title="배경음 켜기/끄기"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="bgmn"></span></button>
       <span class="conn" id="conn"><i></i><span id="connn">1/2</span></span>
       <button class="gear" id="gear" aria-label="메뉴" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -95,6 +104,7 @@
       <button class="send" type="submit" aria-label="전송">전송</button>
       <div class="crow">Ctrl+Enter로 전송 · (괄호) 안은 행동 지문으로 표시됩니다</div>
     </form>
+  </div>
   </div>
 </div>
 
