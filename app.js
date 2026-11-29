@@ -301,7 +301,7 @@ const lockLine = `<div class="lockline">${LOCK}이 카드를 마칠 때까지 �
 
 /* 연출 시간 (서버 엔진과 같은 값) */
 const T = { curtain: 4400, sysChar: 14, storySent: 3500, storyPara: 4500, storyTail: 5300, cardFrame: 600, cardImg: 1300, cardNoImg: 300, cardChar: 45, cardGain: 900, reveal: 4400,
-  npcChar: 32, npcGap: 1200, pickGap: 700, chap: 7000, storyImg: 1600,
+  npcChar: 32, npcGap: 1200, pickGap: 700, chap: 7000, storyImg: 1600, mile: 1800, epiPart: 2600,
   rvSeal: 1800, rvLabel: 1200, rvChar: 40, rvGap: 1200, rsChar: 24, rsHold: 2800,
   endBlack: 4200, epiChar: 70, epiGap: 1300, endTitle: 12700, lwSeal: 1400, lwFlip: 900, lwChar: 45, lwHold: 4000, lwFade: 1500, credits: 17600 };
 /* 이야기 일정 (서버 엔진과 같은 계산) */
@@ -399,7 +399,8 @@ function html(e) {
   const p = e.payload || {};
   switch (e.kind) {
     case 'chapter': return `<div class="chapm">${esc(p.t)}</div>`;
-    case 'sys': if (p.kind === 'cue') return S().cue?.id === p.cue ? '' : `<div class="cuerec${p.final ? ' final' : ''}">${IC.cue}<span><b>${esc(p.lab)}</b>${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''} — ${esc(p.t)} <small>(두 사람 확인)</small></span></div>`;
+    case 'sys': if (p.kind === 'remind') return '';
+      if (p.kind === 'cue') return S().cue?.id === p.cue ? '' : `<div class="cuerec${p.final ? ' final' : ''}">${IC.cue}<span><b>${esc(p.lab)}</b>${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''} — ${esc(p.t)} <small>(두 사람 확인)</small></span></div>`;
       return `<div class="sys k-${p.kind || 'sit'}${p.final ? ' final' : ''}"><div class="sh">${IC[p.kind] || IC.sit}${esc(p.lab)}${p.gap ? `<span class="gaptag">${esc(p.gap)}</span>` : ''}</div><p data-tw>${esc(p.t)}</p>${p.kind === 'cue' ? cueRow(e) : ''}${p.goinv && S().explore && S().mode === 'explore' ? `<div class="cuerow">${!S().explore.done?.[R.seat] ? '<button class="cuebtn go" data-goinv>조사하러 가기</button>' : ''}<span>${xpTxt()}</span></div>` : ''}</div>`;
     case 'note': return `<div class="note2">${esc(p.t)}</div>`;
     case 'npc': return `<div class="npc"><div class="nn">${esc(p.who)}</div><p>${fmt(p.t)}</p></div>`;
@@ -410,19 +411,30 @@ function html(e) {
       return `<div class="rp ${w}">${av(pp)}<div><div class="nm">${esc(pp.name)}<time>${hhmm(e.created_at)}</time>${e.edited_at ? '<span class="ed">(수정됨)</span>' : ''}${mine ? `<button class="edb" data-edit="${e.id}">수정</button>` : ''}</div><p>${fmt(p.t)}</p></div></div>`;
     }
     case 'inv': return invHtml(p, e.id);
-    case 'reveal': return `<div class="reveal"><div class="cl">동시 행동 공개</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><b>${esc(x.label)}</b><p>${fmt(x.t || '(말없이 선택했다.)')}</p></div>`).join('')}</div></div>`;
+    case 'reveal': return `<div class="reveal"><div class="cl">동시 행동 공개</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card dc ${w}"><b class="dcl">${esc(x.label)}</b><hr><p>${fmt(x.t || '(말없이 선택했다.)')}</p><div class="by">${av(P(w))}<span class="nm ${w}">${esc(P(w).name)}</span></div></div>`).join('')}</div></div>`;
     case 'result': return `<div class="res"><div class="cl">행동 결과</div><p>${esc(p.t)}</p><ul>${(p.cost || []).map((c) => `<li><span>대가</span>${esc(c)}</li>`).join('')}${(p.fxt || []).map((c) => `<li><span>상태</span>${esc(c)}</li>`).join('')}${(p.unlock || []).map((c) => `<li><span>해금</span>${esc(c)}</li>`).join('')}</ul></div>`;
     case 'story': { let k = 0; return `<div class="story"><div class="sl">${esc(p.lab)}</div>${storyPlan(p.paras).blocks.map((b) => `${b.img ? `<figure class="sfig"><button class="ill" data-sill="${esc(b.img)}" data-cap="${esc(b.cap)}" aria-label="그림 크게 보기">${illHtml(b.img)}</button>${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>` : ''}${b.paras.map((x) => `<p class="${k++ ? '' : 'first'}">${esc(x)}</p>`).join('')}`).join('')}<div class="orn">◆</div></div>`; }
     case 'end': return `<div class="endcard"><small>엔딩 ${p.i} / ${(p.list || []).length}</small><h3>${esc(p.n)}</h3><ul class="endl">${(p.list || []).map((x) => `<li class="${x.id === p.eid ? 'on' : ''}">${x.id === p.eid ? esc(x.n) + ' · 도달' : '???'}<span>${x.id === p.eid ? '' : '힌트 · '}${esc(x.h)}</span></li>`).join('')}</ul><button class="btn sm" data-sum>결산 보기</button></div>`;
-    case 'ending': return p.epi ? `<div class="story epil"><div class="sl">에필로그 · ${esc(p.n)}</div>${p.epi.map((x) => `<p>${esc(x)}</p>`).join('')}<div class="orn">◆</div></div>` : '';
+    case 'ending': return p.epi ? `<div class="story epil"><div class="sl">에필로그 · ${esc(p.n)}</div>${p.epi.map((x) => (typeof x === 'string' ? `<p>${esc(x)}</p>` : `<div class="elab">${esc(x.lab)}</div>`)).join('')}<div class="orn">◆</div></div>` : '';
+    case 'gain': return gainHtml(p);
+    case 'whisper': return '';
+    case 'milestone': return `<div class="mile"><small>${esc(p.lab)} 획득</small><b>${esc(p.piece || '')}</b><span class="mdots">${Array.from({ length: p.total || p.n }, (_, i) => `<i class="${i < p.n ? 'on' : ''}"></i>`).join('')}</span><em>${p.n} / ${p.total || p.n}</em></div>`;
     case 'lastword': return `<div class="reveal"><div class="cl">마지막 한 마디</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><p>${fmt(x)}</p></div>`).join('')}</div></div>`;
     default: return '';
   }
 }
 function invHtml(p, id, opt = {}) {
   const priv = p.priv && !p.revealed && !p.share;
-  return `<div class="inv ${priv ? 'p' : ''}"><div class="ihd"><div><small>${IC.explore}조사 결과</small><h4>${esc(p.n)}</h4></div><span class="wb ${p.w}">${esc(P(p.w).name)}</span></div>${hasIll(p.img) ? `<button class="ill" data-ill="${id ?? ''}" aria-label="자료 크게 보기">${illHtml(p.img)}</button>` : ''}<div class="ibody"><p>${esc(p.t)}</p>${p.gain ? `<div class="gain">+ ${esc(p.gain)}</div>` : ''}</div>${priv ? '<div class="ifoot"><span class="ptag">나에게만 표시됩니다</span></div>' : p.forced ? '<div class="ifoot"><span class="pub">강제 공개됨</span></div>' : ''}</div>`;
+  return `<div class="inv ${priv ? 'p' : ''}"><div class="ihd"><div><small>${IC.explore}조사 결과</small><h4>${esc(p.n)}</h4></div><span class="wb ${p.w}">${esc(P(p.w).name)}</span></div>${hasIll(p.img) ? `<button class="ill" data-ill="${id ?? ''}" aria-label="자료 크게 보기">${illHtml(p.img)}</button>` : ''}<div class="ibody"><p>${esc(p.t)}</p>${p.gain ? `<div class="gain">+ ${esc(p.gain)}</div>` : ''}</div>${priv ? `<div class="ifoot"><span class="ptag">${p.secret ? '나만 보기 · 아직 말하지 않기' : '나에게만 표시됩니다'}</span></div>` : p.forced ? '<div class="ifoot"><span class="pub">강제 공개됨</span></div>' : ''}</div>`;
 }
+/* 얻고 잃은 것: 로그의 공용 시스템 카드 (다리 조각은 ●●○ 표시까지) */
+const GLAB = (p) => ({ piece: `${p.lab} 획득`, item: '소지품 획득', clue: '단서 획득', lose: '소지품 잃음' }[p.k] || '획득');
+function gainHtml(p) {
+  const dots = p.k === 'piece' && p.total ? `<span class="mdots">${Array.from({ length: p.total }, (_, i) => `<i class="${i < p.cnt ? 'on' : ''}"></i>`).join('')}</span><em>${p.cnt}/${p.total}</em>` : '';
+  const who = p.who && p.k !== 'piece' && p.k !== 'clue' ? `<span class="wb ${p.who}">${esc(P(p.who).name)}</span>` : '';
+  return `<div class="gainc k-${p.k}"><small>${esc(GLAB(p))}</small><b>${esc(p.n || '')}</b>${dots}${who}</div>`;
+}
+const gainTxt = (p) => `[${GLAB(p)}] ${p.n || ''}${p.k === 'piece' && p.total ? ` (${p.cnt}/${p.total})` : ''}${p.who && p.k !== 'piece' && p.k !== 'clue' ? ' — ' + P(p.who).name : ''}`;
 function cueRow(e) {
   const c = S().cue;
   if (!c || c.id !== e.payload.cue) return `<div class="cuerow">두 사람 모두 확인했습니다</div>`;
@@ -434,19 +446,52 @@ function cueRow(e) {
 function place(e, quiet) {
   const showAt = e.payload?.showAt || Date.parse(e.created_at) || 0;
   const wait = showAt - snow();
+  if (e.kind === 'whisper') { if (e.visible_to === me.id && !quiet && wait > -4000) R.timers.push(later(() => whisper(e.payload.t), Math.max(0, wait))); return; }
+  const hid = hidOwner(e);
   const put = () => {
     if (!R.id || R.shown.has(e.id)) return;
     const near = nearBottom();
     const d = document.createElement('div'); d.dataset.id = e.id; d.innerHTML = html(e);
+    if (hid) { d.className = 'hidrec'; d.dataset.own = hid; d.insertAdjacentHTML('afterbegin', `<div class="hband">🔒 ${esc(P(hid).name)}만 알던 것</div>`); }
     const next = [...$('log').children].find((x) => +x.dataset.seq > e.seq); d.dataset.seq = e.seq;
     if (next) $('log').insertBefore(d, next); else $('log').append(d);
     R.shown.set(e.id, d);
+    if (hid) { markDup(); return; }                     // 숨겨진 기록: 게임이 끝난 뒤 '기록 읽기'에서만
     if (e.kind === 'sys' && e.payload?.kind !== 'cue') setNow(e.payload);
     animate(e, d, showAt);
     if (!d.innerHTML.trim()) return;                    // 화면에 안 보이는 기록(진행 중인 예고)은 새 기록 수에 넣지 않는다
     if (e.actor === R.seat && e.kind === 'rp' || near) toBottom(); else if (!quiet) { R.unread = (R.unread || 0) + 1; badge(); }
   };
   if (wait > 0 && !quiet) R.timers.push(later(put, wait)); else if (wait > 0) R.timers.push(later(put, wait)); else put();
+}
+/* 숨겨진 기록인가: 한 사람에게만 보이던 기록(끝난 뒤 공개용 사본 포함) → 그 사람 자리 */
+function hidOwner(e) {
+  if (!e.visible_to) return null;
+  return Object.keys(R.members).find((s) => R.members[s].user_id === e.visible_to) || '?';
+}
+/* 공개된 카드와 같은 사본은 숨긴다 */
+function markDup() {
+  const pub = new Set(R.events.filter((x) => x.kind === 'inv' && !x.visible_to).map((x) => x.payload?.id));
+  for (const [id, n] of R.shown) { if (!n.classList.contains('hidrec')) continue; const e = R.events.find((x) => x.id === id); n.classList.toggle('dup', !!(e && e.kind === 'inv' && pub.has(e.payload?.id))); }
+}
+const hidCount = () => [...R.shown.values()].filter((n) => n.classList.contains('hidrec') && !n.classList.contains('dup') && n.innerHTML.trim()).length;
+/* 끝난 방: 서버가 숨겨진 기록까지 내어 주므로 한 번 더 받아 온다 */
+async function loadHidden() {
+  if (R.room?.status !== 'ended') return 0;
+  const r = await sb.from('events').select('*').eq('room_id', R.id).order('seq');
+  for (const e of r.data || []) if (!R.events.some((x) => x.id === e.id)) upsertEvent(e, true);
+  markDup(); return hidCount();
+}
+function setHid(on) { document.body.classList.toggle('showhid', !!on); const b = $('readhid'); if (b) { b.classList.toggle('on', !!on); b.textContent = on ? '숨겨진 기록 보기 ✓' : '숨겨진 기록 보기'; } }
+async function openReading(showHid) {
+  document.body.classList.add('reading'); $('readbar').hidden = false; scrollTo({ top: 0 }); $('logwrap').scrollTop = 0;
+  const n = await loadHidden(); $('readhid').hidden = !n; setHid(n && showHid !== false);
+}
+/* 나에게만 잠깐: 화면 아래에 속삭이듯 한 줄. 기록에는 남지 않는다 */
+function whisper(t) {
+  const w = $('whisp'); w.textContent = t; w.hidden = false; w.classList.remove('on'); sfx('fade');
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
+  clearTimeout(R.whT); R.whT = later(() => { w.classList.remove('on'); later(() => { if (!w.classList.contains('on')) w.hidden = true; }, 1200); }, 2600 + String(t).length * 70);
 }
 function animate(e, d, showAt) {
   const p = e.payload || {}, el = snow() - showAt;
@@ -458,6 +503,7 @@ function animate(e, d, showAt) {
   if (e.kind === 'chapter') { setScene(p.scene || 'night'); if (p.audio) auScene(p.audio); runChapter(e, el); }
   if (e.kind === 'ending' && p.epi) runEnding(e, el);
   if (e.kind === 'lastword') runLastword(e, el);
+  if ((e.kind === 'gain' || e.kind === 'milestone') && fresh) sfx('gain');
   if (e.kind === 'ending' && !p.epi) { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene('night'); }
   if (e.kind === 'story') runStory(e, el, d.querySelector('.story'));
   if (e.kind === 'sys') { const tw = d.querySelector('[data-tw]'); if (tw) typeIn(tw, el, T.sysChar); if (fresh) { sfx(p.sfx || (p.kind === 'explore' ? 'explore' : 'sys')); if (p.shake) jolt(); } }
@@ -562,7 +608,8 @@ function drawProg() {
   const ended = R.room?.status === 'ended', step = st.step ?? 0, total = st.nsteps || step + 1;
   const segs = ch.map((c, i) => { const a = c.at, b = ch[i + 1]?.at ?? total; const f = ended || step >= b ? 1 : step <= a ? 0 : (step - a) / (b - a); return { f, on: !ended && step >= a && step < b }; });
   const roman = (n) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n + 1);
-  el.innerHTML = `<div class="pl">챕터 진행도</div><div class="pb">${segs.map((x, i) => `<span class="${x.on ? 'on' : ''}">${roman(i)}</span><i><u style="width:${Math.round(x.f * 100)}%"></u></i>`).join('')}<span class="${ended ? 'on' : ''}">END</span></div><div class="pn2">${esc(ended ? '엔딩 · ' + (R.room.ending_name || '') : st.chapter || '')}</div>`;
+  const cn = Object.values(st.counts || {}).map((c) => `<div class="cnt"><span>${esc(c.lab)}</span><span class="mdots">${Array.from({ length: c.total || c.n }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span><em>${c.n}/${c.total || c.n}</em></div>`).join('');
+  el.innerHTML = `${cn}<div class="pl">챕터 진행도</div><div class="pb">${segs.map((x, i) => `<span class="${x.on ? 'on' : ''}">${roman(i)}</span><i><u style="width:${Math.round(x.f * 100)}%"></u></i>`).join('')}<span class="${ended ? 'on' : ''}">END</span></div><div class="pn2">${esc(ended ? '엔딩 · ' + (R.room.ending_name || '') : st.chapter || '')}</div>`;
 }
 function endTheme() { const e = [...R.events].reverse().find((x) => x.kind === 'ending'); return e?.payload?.theme || null; }
 
@@ -628,7 +675,7 @@ function drawAct() {
     const pst = (w) => `<div class="pst ${sealed[w] ? 'ok' : ''}">${av(P(w))}<div><b>${esc(P(w).name)}</b><span>${sealed[w] ? (w === R.seat ? '봉인 완료' : '봉인 완료 · 공개 전까지 보이지 않음') : (w === R.seat ? '작성 중' : '고민 중<i class="dots"></i>')}</span></div></div>`;
     const status = `<div class="who2">${pst(R.seat)}${pst(other())}</div>`;
     if (sealed[R.seat]) setA(`<h3>${LOCK}동시 행동 선언</h3><p class="hint">선언을 봉인했습니다. 상대의 선언을 기다립니다.</p>${status}${lockLine}`, '');
-    else if (!a.querySelector('#dsub')) setA(`<h3>${LOCK}동시 행동 선언</h3><p class="hint">상대는 당신이 무엇을 고르는지 볼 수 없습니다.</p><div class="opts">${Object.entries(st.decl.options || {}).map(([k, v]) => `<label><input type="radio" name="o" value="${esc(k)}">${esc(v)}</label>`).join('')}</div><textarea id="dtxt" placeholder="이 선택과 함께 보여 줄 행동과 대사를 적어 주세요. 공개 전까지 상대에게 보이지 않습니다."></textarea><div id="dstat">${status}</div><div class="mrow"><button class="btn p" id="dsub" type="button" disabled>봉인하고 제출</button></div>${lockLine}`, 'glow');
+    else if (!a.querySelector('#dsub') || a.dataset.dstep !== String(st.decl.step)) { setA(`<h3>${LOCK}동시 행동 선언</h3><p class="hint">상대는 당신이 무엇을 고르는지 볼 수 없습니다.</p><div class="opts">${Object.entries(st.decl.opts?.[R.seat] || st.decl.options || {}).map(([k, v]) => `<label><input type="radio" name="o" value="${esc(k)}"><span>${esc(typeof v === 'string' ? v : v.t)}${v.d ? `<small>${esc(v.d)}</small>` : ''}</span></label>`).join('')}</div><textarea id="dtxt" placeholder="이 선택과 함께 보여 줄 행동과 대사를 적어 주세요. 공개 전까지 상대에게 보이지 않습니다."></textarea><div id="dstat">${status}</div><div class="mrow"><button class="btn p" id="dsub" type="button" disabled>봉인하고 제출</button></div>${lockLine}`, 'glow'); a.dataset.dstep = String(st.decl.step); }
     else $('dstat').innerHTML = status;
   } else if (st.mode === 'move' && st.move) {
     const v = st.move.view || {}, picked = v.picked?.[R.seat], last = v.last || {};
@@ -655,30 +702,40 @@ let invCur = null;
 $('mbtn').addEventListener('click', () => { if (S().mode === 'explore') openInv(); });
 const myLeft = () => Math.min(S().explore?.left?.[R.seat] ?? 0, R.leftOverride ?? 99);
 function openInv() { if (S().mode !== 'explore' || S().explore?.done?.[R.seat] || R.exploreSent) return; renderInv(); $('invm').hidden = false; sfx('open'); }
+const myTargets = () => (S().explore?.targets || []).filter((t) => !t.who || t.who === R.seat);
+const mustLeft = () => { const done = [...(R.priv.done || []), ...(R.doneLocal || [])]; return myTargets().filter((t) => t.must && !done.includes(t.id)).length; };
 function renderInv(card) {
-  const b = $('invbody'), x = S().explore || {}, left = myLeft(), done = [...(R.priv.done || []), ...(R.doneLocal || [])];
+  const b = $('invbody'), x = S().explore || {}, left = myLeft(), done = [...(R.priv.done || []), ...(R.doneLocal || [])], must = mustLeft();
   invCur = card || null;
   if (card) {
-    const ask = card.priv && card.share == null;
+    const ask = card.priv && card.share == null && !card.secret;
     const foot = ask ? `<div class="ask"><p>나에게만 제공되는 정보입니다.<br>상대에게 공개할까요?</p><div class="mrow"><button class="btn" data-no>아니오</button><button class="btn p" data-yes>예</button></div></div>`
-      : `${card.priv ? `<p class="muted" style="margin:0 0 12px">${card.share ? '공개하기로 했습니다. 탐색이 끝나면 상대에게도 이 카드가 보입니다.' : '숨기기로 했습니다. 이 정보는 나에게만 표시됩니다.'}</p>` : ''}<div class="mrow">${left ? '<button class="btn" data-ilist>다른 곳 조사하기</button>' : ''}<button class="btn p" data-iclose>닫기</button></div>`;
+      : `${card.secret ? '<p class="muted" style="margin:0 0 12px">아직 당신만 알고 있는 사실입니다. 아직은 말하지 마세요.</p>' : card.priv ? `<p class="muted" style="margin:0 0 12px">${card.share ? '공개하기로 했습니다. 탐색이 끝나면 상대에게도 이 카드가 보입니다.' : '숨기기로 했습니다. 이 정보는 나에게만 표시됩니다.'}</p>` : ''}<div class="mrow">${left || mustLeft() ? '<button class="btn" data-ilist>다른 곳 조사하기</button>' : ''}<button class="btn p" data-iclose>닫기</button></div>`;
     b.innerHTML = invHtml({ ...card, priv: card.priv && !card.share }, null) + foot; return;
   }
-  b.innerHTML = `<p class="sit">남은 조사 ${left}회 · 조사 결과는 두 사람의 탐색이 모두 끝나면 기록에 함께 공개됩니다.</p><ul class="ilist">${(x.targets || []).map((t) => { const dn = done.includes(t.id); return `<li><button class="tbtn" data-t="${esc(t.id)}" ${dn || !left ? 'disabled' : ''}><span>${esc(t.n)}</span><small>${dn ? '조사 완료' : ''}</small></button></li>`; }).join('')}</ul><div class="mrow"><button class="btn" data-iend>탐색 끝내기</button><button class="btn p" data-iclose>닫기</button></div>`;
+  b.innerHTML = `<p class="sit">남은 조사 ${left}회${must ? ` · <b>꼭 조사할 곳 ${must}곳</b> (횟수를 쓰지 않아요)` : ''} · 조사 결과는 두 사람의 탐색이 모두 끝나면 기록에 함께 공개됩니다.</p><ul class="ilist">${myTargets().map((t) => { const dn = done.includes(t.id); return `<li><button class="tbtn${t.must ? ' must' : ''}" data-t="${esc(t.id)}" ${dn || (!left && !t.must) ? 'disabled' : ''}><span>${esc(t.n)}</span><small>${dn ? '조사 완료' : t.must ? '꼭 조사 · 횟수 안 씀' : ''}</small></button></li>`; }).join('')}</ul><div class="mrow"><button class="btn" data-iend ${must ? 'disabled title="꼭 조사할 곳을 먼저 조사해 주세요"' : ''}>탐색 끝내기</button><button class="btn p" data-iclose>닫기</button></div>`;
 }
 $('invbody').addEventListener('click', async (e) => {
   if (e.target.closest('[data-cardclose]')) { $('invm').hidden = true; return; }
-  const t = e.target.closest('[data-t]'); if (t && !t.disabled) { t.disabled = true; const r = await act('investigate', { target: t.dataset.t }); if (r?.reply?.card) { R.leftOverride = r.reply.left; R.doneLocal = [...(R.doneLocal || []), t.dataset.t]; sfx('inv'); if (r.reply.card.gain) later(() => sfx('gain'), 500); renderInv(r.reply.card); } else renderInv(); return; }
+  const t = e.target.closest('[data-t]'); if (t && !t.disabled) { t.disabled = true; const r = await act('investigate', { target: t.dataset.t }); if (r?.reply?.card) { R.leftOverride = r.reply.left; R.doneLocal = [...(R.doneLocal || []), t.dataset.t]; if (r.reply.card.secret) { renderInv(r.reply.card); secretScene(r.reply.card); return; } sfx('inv'); if (r.reply.card.gain) later(() => sfx('gain'), 500); renderInv(r.reply.card); } else renderInv(); return; }
   if (e.target.closest('[data-yes]') || e.target.closest('[data-no]')) { const yes = !!e.target.closest('[data-yes]'); sfx('tab'); const r = await act('share', { card: invCur.id, yes }); if (r?.reply?.card) renderInv(r.reply.card); return; }
   if (e.target.closest('[data-ilist]')) { renderInv(); return; }
   if (e.target.closest('[data-iclose]') || e.target.closest('[data-iend]')) {
     if (invCur?.priv && invCur.share == null) return;
     $('invm').hidden = true; invCur = null;
+    if (mustLeft()) return;
     if (!myLeft() || e.target.closest('[data-iend]')) { R.exploreSent = true; const ok = await act('explore_end'); if (!ok) R.exploreSent = false; drawMode(); }
     return;
   }
   if (e.target.closest('.ill') && invCur) showIll(invCur);
 });
+/* 비밀을 받는 순간: 화면이 어두워지며, 아직 말하지 않겠다는 약속을 받는다 */
+function secretScene(c) {
+  const m = $('secm'), q = $('sect'); $('secn').textContent = c.n || ''; q.textContent = c.t || ''; q.style.visibility = 'hidden'; m.hidden = false; m.classList.remove('on');
+  sfx('fade'); later(() => sfx('bell'), 900); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('on')));
+  later(() => { q.style.visibility = ''; typeIn(q, 0, 45, 'soft'); }, 1400);
+}
+$('secok').addEventListener('click', () => { sfx('seal'); const m = $('secm'); m.classList.remove('on'); later(() => (m.hidden = true), 900); });
 function showIll(c) { $('lbi').innerHTML = illHtml(c.img); $('lbt').textContent = c.t; $('lb').hidden = false; }
 $('lbc').addEventListener('click', () => ($('lb').hidden = true));
 
@@ -746,14 +803,17 @@ function refreshSheet() {
   if (tab === 'arch') { sh.innerHTML = `<h3>플레이 기록</h3><p class="muted">두 사람 모두 언제든 다시 볼 수 있습니다.</p><textarea readonly id="txtout"></textarea><div class="mrow" style="margin-top:8px"><button class="btn" id="cp">TXT로 복사</button></div>`; $('txtout').value = toTxt(); }
 }
 function toTxt() {
-  return R.events.map((e) => { const p = e.payload || {}, t = `[${hhmm(e.created_at)}] `, nm = (w) => P(w).name; switch (e.kind) {
+  const pubInv = new Set(R.events.filter((x) => x.kind === 'inv' && !x.visible_to).map((x) => x.payload?.id));
+  return R.events.filter((e) => e.kind !== 'whisper' && e.payload?.kind !== 'remind' && !(e.visible_to && e.kind === 'inv' && pubInv.has(e.payload?.id))).map((e) => { const p = e.payload || {}, t = `[${hhmm(e.created_at)}] ${e.visible_to ? `[🔒 ${P(hidOwner(e)).name}만 알던 것] ` : ''}`, nm = (w) => P(w).name; switch (e.kind) {
     case 'chapter': return `\n===== ${p.t} =====`; case 'story': return `── ${p.lab} ──\n${storyPlan(p.paras).blocks.map((b) => (b.img ? `[그림${b.cap ? ': ' + b.cap : ''}]\n` : '') + b.paras.join('\n\n')).join('\n\n')}`;
     case 'sys': return `${t}[SYSTEM — ${p.lab}${p.gap ? ' · ' + p.gap : ''}]\n${p.t}`; case 'note': return `${t}${p.t}`; case 'npc': return `${t}[${p.who}]\n${p.t}`;
     case 'pick': return `${t}[${nm(e.actor)} — 대화 선택] ${p.t}`; case 'rp': return `${t}[${nm(e.actor)}]${e.edited_at ? ' (수정됨)' : ''}\n${p.t}`;
     case 'inv': return `${t}[${nm(p.w)} — 조사: ${p.n}]\n${p.t}${p.gain ? '\n+ ' + p.gain : ''}`;
     case 'reveal': return `${t}[SYSTEM — 동시 행동 공개]\n${nm('A')}: ${p.a.label}\n${p.a.t}\n${nm('B')}: ${p.b.label}\n${p.b.t}`;
     case 'result': return `${t}[SYSTEM — 행동 결과]\n${p.t}\n${(p.cost || []).map((c) => '대가: ' + c).join('\n')}${(p.fxt || []).map((c) => '\n상태: ' + c).join('')}\n${(p.unlock || []).map((c) => '해금: ' + c).join('\n')}`;
-    case 'ending': return p.epi ? `── 에필로그 · ${p.n} ──\n${p.epi.join('\n\n')}` : '';
+    case 'ending': return p.epi ? `── 에필로그 · ${p.n} ──\n${p.epi.map((x) => (typeof x === 'string' ? x : x.lab)).join('\n\n')}` : '';
+    case 'milestone': return `${t}[${p.lab} 획득] ${p.piece} (${p.n}/${p.total})`;
+    case 'gain': return `${t}${gainTxt(p)}`;
     case 'lastword': return `${t}[SYSTEM — 마지막 한 마디]\n${nm('A')}: ${p.a}\n${nm('B')}: ${p.b}`;
     case 'end': return `${t}[ENDING ${p.i}] ${p.n}`; default: return ''; } }).filter(Boolean).join('\n\n');
 }
@@ -857,6 +917,7 @@ function runChapter(e, el) {
 function runStory(e, el, box) {
   const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), plan = storyPlan(p.paras);
   if (el >= plan.total - 600) return;
+  if (p.stage === false) return logStory(box, el, plan);
   box?.classList.add('hold');
   const tok = cineOn('');
   const st = cset(`<div class="slab2">${esc(p.lab || '')}</div><div class="simgw" id="simgw"></div><div class="stx" id="stx"></div>`, 'stry');
@@ -886,6 +947,24 @@ function runStory(e, el, box) {
   atS(s0, plan.total - 300, () => { box?.classList.remove('hold'); cineOff(tok); });
 }
 
+/* 챕터 중간의 짧은 이야기: 무대 없이 로그 안에서 같은 박자로 타자기 */
+function logStory(box, el, plan) {
+  if (!box) return;
+  const ps = [...box.querySelectorAll(':scope > p')], figs = [...box.querySelectorAll('.sfig')], orn = box.querySelector('.orn');
+  const base = []; let k = 0; plan.blocks.forEach((b) => { base.push(k); k += b.paras.length; });
+  const s0 = snow() - el; box.classList.add('lanim');
+  ps.forEach((x) => { x.textContent = ''; }); figs.forEach((f) => f.classList.add('rvh')); if (orn) orn.classList.add('rvh');
+  plan.blocks.forEach((b, bi) => { const f = b.img ? figs[plan.blocks.slice(0, bi).filter((y) => y.img).length] : null; const first = plan.sn.find((x) => x.b === bi);
+    if (f && first) R.timers.push(later(() => f.classList.remove('rvh'), Math.max(0, first.at - T.storyImg - el))); });
+  plan.sn.forEach((x, i) => {
+    const pe = ps[base[x.b] + x.p]; if (!pe) return;
+    const slot = (plan.sn[i + 1]?.at ?? x.at + T.storySent) - x.at, per = Math.max(18, Math.min(70, slot * 0.75 / Math.max(1, x.s.length)));
+    const go = () => { const sp = document.createElement('span'); sp.textContent = (pe.textContent ? ' ' : '') + x.s; pe.append(sp); typeIn(sp, Math.max(0, snow() - s0 - x.at), per, 'soft'); if (nearBottom()) toBottom(); };
+    if (el >= x.at) go(); else R.timers.push(later(go, x.at - el));
+  });
+  R.timers.push(later(() => { if (orn) orn.classList.remove('rvh'); box.classList.remove('lanim'); }, Math.max(0, plan.total - 1200 - el)));
+}
+
 /* 동시 행동 공개: 좁은 틈에서 먼저 봉인한 사람부터 한 사람씩 (선택지 + 자막), 이어서 행동 결과 */
 function runReveal(e, el) {
   const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), X = { A: p.a, B: p.b };
@@ -898,12 +977,13 @@ function runReveal(e, el) {
   cset(`<div class="rv2"><div class="k">동시 행동 공개</div><div class="lwseal"><span class="sealmark">◆</span><span class="sealmark">◆</span>두 사람의 선언이 모두 봉인되었습니다</div></div>`);
   if (el < 1200) sfx('seal');
   atS(s0, sch[0].lab, () => {
-    const st = cset(`<div class="rv2"><div class="k">동시 행동 공개</div>${order.map((w) => `<div class="rvp" data-w="${w}"><div class="rvl">${esc(X[w].label)}</div><p>${fmt(X[w].t || '(말없이 선택했다.)')}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div>`).join('')}</div>`);
-    sch.forEach((x, i) => {
-      const node = st.querySelector(`.rvp[data-w="${x.w}"]`), q = node.querySelector('p');
-      q.dataset.full = '1'; const full = q.innerHTML; q.innerHTML = '';
-      atS(s0, x.lab, () => { node.classList.add('on'); if (i) st.querySelector(`.rvp[data-w="${sch[0].w}"]`).classList.add('dim'); if (snow() - s0 < x.lab + 600) sfx('page'); });
-      atS(s0, x.txt, () => { q.innerHTML = full; typeIn(q, snow() - s0 - x.txt, T.rvChar, 'soft'); });
+    const st = cset(`<div class="rv2"><div class="k">동시 행동 공개</div><div class="fcards">${order.map((w) => `<div class="fcard" data-w="${w}"><div class="fin"><div class="fback"><span>◆</span></div><div class="ffront"><div class="rvl">${esc(X[w].label)}</div><hr><p>${fmt(X[w].t || '(말없이 선택했다.)')}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div></div></div>`).join('')}</div></div>`);
+    sch.forEach((x) => {
+      const node = st.querySelector(`.fcard[data-w="${x.w}"]`), q = node.querySelector('p');
+      const full = q.innerHTML; q.style.visibility = 'hidden';
+      if (snow() - s0 >= x.lab + 900) node.classList.add('on', 'nf');
+      atS(s0, x.lab, () => { node.classList.add('on'); if (snow() - s0 < x.lab + 600) sfx('card'); });
+      atS(s0, x.txt, () => { q.innerHTML = full; q.style.visibility = ''; typeIn(q, snow() - s0 - x.txt, T.rvChar, 'soft'); });
     });
   });
   atS(s0, resAt, () => {
@@ -927,7 +1007,7 @@ const lwEv = () => [...R.events].reverse().find((x) => x.kind === 'lastword');
 function endOn() { $('endseq').hidden = false; document.body.classList.add('endseq'); requestAnimationFrame(() => $('endseq').classList.add('on')); }
 function endOff() { const q = $('endseq'); if (!q) return; q.classList.remove('on'); document.body.classList.remove('endseq'); $('estage').className = 'estage'; $('estage').innerHTML = ''; $('credits').classList.remove('on'); q.hidden = true; R.endPhase = null; R.inSeq = false; }
 const stageSet = (h) => { const s = $('estage'); s.classList.remove('on'); s.innerHTML = h; requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on'))); return s; };
-function endTimes(epi) { let t = T.endBlack; const at = epi.map((x) => { const a = t; t += String(x).length * T.epiChar + T.epiGap; return a; }); return { at, epiEnd: t, titleAt: t + 3100, lwAt: t + T.endTitle }; }
+function endTimes(epi) { let t = T.endBlack; const at = epi.map((x) => { const a = t; t += typeof x === 'string' ? x.length * T.epiChar + T.epiGap : T.epiPart; return a; }); return { at, epiEnd: t, titleAt: t + 3100, lwAt: t + T.endTitle }; }
 async function runEnding(e, el) {
   const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), rid = R.id, tm = endTimes(p.epi);
   if (el >= tm.lwAt) return;
@@ -938,6 +1018,12 @@ async function runEnding(e, el) {
     await U(T.endBlack); if (!live()) return;
     const box = stageSet('<div class="epi"></div>').firstChild;
     for (let i = 0; i < p.epi.length; i++) {
+      if (typeof p.epi[i] !== 'string') {                     // 시점 바꾸기: 앞의 글이 사라지고 이름표가 뜬다
+        const lab = p.epi[i].lab;
+        if (snow() - s0 >= tm.at[i] + 700) { box.innerHTML = `<div class="elab">${esc(lab)}</div>`; continue; }
+        await U(tm.at[i]); if (!live()) return; box.classList.add('out');
+        await U(tm.at[i] + 700); if (!live()) return; box.innerHTML = `<div class="elab">${esc(lab)}</div>`; box.classList.remove('out'); continue;
+      }
       const txt = String(p.epi[i]), endAt = tm.at[i] + txt.length * T.epiChar;
       const q = document.createElement('p'); q.textContent = txt;
       if (snow() - s0 >= endAt) { box.append(q); continue; }
@@ -959,6 +1045,8 @@ function drawLw() {
   const st = S();
   if (st.mode !== 'lastword') { if (R.endPhase === 'lw') later(() => { if (R.endPhase === 'lw' && S().mode !== 'lastword') endOff(); }, 1500); return; }
   if (R.endPhase === 'seq' || R.endPhase === 'reveal') return;
+  { const en = endEv(); if (!en || !R.shown.has(en.id)) return;                       // 엔딩 연출이 시작되기 전(앞의 공개 연출 중)에는 띄우지 않는다
+    if (R.endPhase !== 'lw' && snow() < (en.payload.showAt || 0) + endTimes(en.payload.epi || []).lwAt - 100) return; }
   const sealed = st.lw?.sealed || {}, mine = !!sealed[R.seat];
   if (R.endPhase !== 'lw') { R.endPhase = 'lw'; endOn(); $('endseq').classList.add('slit'); const en = endEv(); if (en?.payload?.theme) setTheme(en.payload.theme); if (en?.payload?.audio) auScene(en.payload.audio);
     stageSet(`<div class="lw2"><div class="k">마지막 한 마디</div><div id="lwbox"></div><div class="lwo" id="lwo"></div></div>`); R.lwShown = null; }
@@ -1012,6 +1100,13 @@ async function runLastword(e, el) {
   q.classList.remove('on'); later(() => { if (R.endPhase === 'reveal') endOff(); }, 2300);
 }
 
+/* 다리 조각 같은 '모으는 것'을 얻으면 화면 가운데 크게 */
+function mileFlash(p, el) {
+  const f = $('mflash'); f.innerHTML = `<small>${esc(p.lab)} 획득</small><b>${esc(p.piece || '')}</b><em>${p.n} / ${p.total || p.n}</em>`;
+  f.hidden = false; f.classList.remove('on'); if (el < 800) sfx('gain');
+  requestAnimationFrame(() => requestAnimationFrame(() => f.classList.add('on')));
+  later(() => { f.classList.remove('on'); later(() => (f.hidden = true), 700); }, Math.max(600, T.mile - 700 - el));
+}
 /* ── 결산 ── */
 function summary() {
   const st = S(), en = endEv(), lw = lwEv(), max = st.stats?.max || 4;
@@ -1041,13 +1136,16 @@ function openSummary(fromSeq) {
     ${d.words ? `<div class="ssec">마지막 한 마디</div><div class="sbx swords">${subt('A', d.words.A)}${subt('B', d.words.B)}</div>` : ''}
     ${d.picks.length ? `<div class="ssec">결정적 선택</div>${d.picks.map((x) => `<div class="sch"><div class="sbx"><small class="nm A">${esc(P('A').name)}</small>${esc(x.A || '')}</div><div class="sbx"><small class="nm B">${esc(P('B').name)}</small>${esc(x.B || '')}</div></div>`).join('')}` : ''}
     <div class="ssec">엔딩 목록</div><ul class="sends">${d.ends.map((x) => `<li class="sbx ${x.on ? 'on' : ''}">${x.on ? esc(x.n) : '???'}<span>${x.on ? '도달' : '힌트 · ' + esc(x.h)}</span></li>`).join('')}</ul>
+    <button class="shid2" data-sh hidden></button>
     <div class="mrow"><button class="btn" data-sv>이미지로 저장</button><button class="btn" data-sr>기록 읽기</button><button class="btn p" data-sc>후일담 이어가기</button></div>
     <div class="sfoot">Scenario Table</div>`;
   const m = $('summ'); m.classList.toggle('rise', !!fromSeq); m.hidden = false; m.scrollTop = 0;
+  loadHidden().then((n) => { const b = $('scard').querySelector('[data-sh]'); if (b && n) { b.innerHTML = `🔒 숨겨졌던 기록 ${n}개가 열렸어요 · <u>기록 읽기</u>`; b.hidden = false; } });
 }
 $('summ').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-sh]')) { $('summ').hidden = true; openReading(true); return; }
   if (e.target.closest('[data-sc]')) { $('summ').hidden = true; toBottom(); return; }
-  if (e.target.closest('[data-sr]')) { $('summ').hidden = true; document.body.classList.add('reading'); $('readbar').hidden = false; scrollTo({ top: 0 }); $('logwrap').scrollTop = 0; return; }
+  if (e.target.closest('[data-sr]')) { $('summ').hidden = true; openReading(true); return; }
   const b = e.target.closest('[data-sv]'); if (b) { b.disabled = true; b.textContent = '만드는 중…'; try { await saveSummary(); b.textContent = '저장했습니다'; } catch (err) { b.textContent = '저장하지 못했습니다'; } later(() => { b.disabled = false; b.textContent = '이미지로 저장'; }, 2500); }
 });
 /* 결산 이미지: 게임 결과 화면 모양 + 장면 그림을 블러로 깐 배경 */
@@ -1134,9 +1232,10 @@ $('ts').addEventListener('click', async (e) => {
   if (e.target.closest('[data-tsprof]')) { openProf(); return; }
   if (e.target.closest('#tsgo')) { if (sndOn) sound(true); e.target.disabled = true; later(() => sfx('start'), 120); await act('ready'); return; }
   const b = e.target.closest('[data-ts]'); if (!b) return; if (sndOn) sound(true); closeTs();
-  if (b.dataset.ts === 'read') { document.body.classList.add('reading'); $('readbar').hidden = false; scrollTo({ top: 0 }); $('logwrap').scrollTop = 0; } else toBottom();
+  if (b.dataset.ts === 'read') openReading(true); else toBottom();
 });
-$('readexit').addEventListener('click', () => { document.body.classList.remove('reading'); $('readbar').hidden = true; toBottom(); });
+$('readexit').addEventListener('click', () => { document.body.classList.remove('reading'); setHid(false); $('readbar').hidden = true; toBottom(); });
+$('readhid').addEventListener('click', () => setHid(!document.body.classList.contains('showhid')));
 /* 두 사람 모두 준비되어 게임이 시작되면 제목 화면을 닫는다 */
 const _drawAll = drawAll;
 drawAll = function () { _drawAll(); if (!$('ts').hidden && R.room?.status === 'playing' && S().ready?.A && S().ready?.B && $('tsc').querySelector('#tsgo')) closeTs(); };
