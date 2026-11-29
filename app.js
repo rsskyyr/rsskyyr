@@ -97,7 +97,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 });
 
 /* ── 화면 전환 (주소의 # 뒤 부분으로 구분) ── */
-function show(id) { for (const v of ['v-auth', 'v-rooms', 'v-join', 'v-game']) $(v).hidden = v !== id; }
+function show(id) { for (const v of ['v-auth', 'v-rooms', 'v-join', 'v-game']) $(v).hidden = v !== id; document.body.classList.toggle('lobby', id !== 'v-game'); }
 let pendingHash = null;
 async function route() {
   const h = location.hash.replace(/^#\/?/, '');
