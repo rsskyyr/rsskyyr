@@ -47,6 +47,26 @@ const SC={l:'',r:''};
 function sceneSVG(dark){const on=dark?0:1;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1218"/><stop offset=".7" stop-color="#161a1f"/><stop offset="1" stop-color="#231c16"/></linearGradient><radialGradient id="lampg"><stop offset="0" stop-color="#ffdca0" stop-opacity=".55"/><stop offset="1" stop-color="#ffdca0" stop-opacity="0"/></radialGradient><radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".8"/></radialGradient><linearGradient id="cur" x1="0" x2="1"><stop offset="0" stop-color="#1c1511"/><stop offset=".35" stop-color="#33271f"/><stop offset=".6" stop-color="#1e1712"/><stop offset="1" stop-color="#2c2119"/></linearGradient><linearGradient id="tbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2c21"/><stop offset=".12" stop-color="#241a13"/><stop offset="1" stop-color="#120d0a"/></linearGradient><filter id="bl"><feGaussianBlur stdDeviation="2.4"/></filter><clipPath id="win"><rect x="170" y="44" width="460" height="188" rx="16"/></clipPath></defs><rect width="800" height="360" fill="#15110e"/><rect width="800" height="30" fill="#0e0b09"/><g clip-path="url(#win)"><rect x="170" y="44" width="460" height="188" fill="url(#sky)"/><g filter="url(#bl)">${SC.l}</g><g stroke="#c9d3dc" stroke-opacity=".18" stroke-width="1">${SC.r}</g></g><rect x="170" y="44" width="460" height="188" rx="16" fill="none" stroke="#3b2f25" stroke-width="10"/><path d="M96 30 Q150 30 196 32 Q176 140 196 268 L96 268 Z" fill="url(#cur)"/><path d="M704 30 Q650 30 604 32 Q624 140 604 268 L704 268 Z" fill="url(#cur)"/><rect x="0" y="30" width="100" height="330" fill="#1a1410"/><rect x="700" y="30" width="100" height="330" fill="#1a1410"/><g opacity="${on}"><circle cx="560" cy="200" r="170" fill="url(#lampg)"/><circle cx="56" cy="120" r="60" fill="url(#lampg)" opacity=".6"/><circle cx="56" cy="120" r="7" fill="#ffe6b8" opacity=".8"/><ellipse cx="560" cy="257" rx="80" ry="7" fill="#ffd89a" opacity=".12"/></g><rect x="190" y="254" width="420" height="106" fill="url(#tbl)"/><rect x="190" y="252" width="420" height="4" fill="#5b4532" opacity=".8"/><path d="M528 196 L592 196 L606 236 L514 236 Z" fill="${dark?'#3a3128':'#efdcb6'}"/><rect x="556" y="236" width="8" height="14" fill="#8a6a42"/><ellipse cx="560" cy="252" rx="22" ry="5" fill="#6b5035"/><rect x="250" y="236" width="14" height="18" rx="3" fill="#4a4038"/><rect x="268" y="239" width="12" height="15" rx="3" fill="#3c342d"/><path d="M0 262 Q0 236 30 236 L150 236 Q170 236 170 262 L170 360 L0 360 Z" fill="#1f1813"/><path d="M630 262 Q630 236 660 236 L780 236 Q800 236 800 262 L800 360 L630 360 Z" fill="#1f1813"/><path d="M30 238 L150 238" stroke="#4a382a" stroke-width="2"/><path d="M660 238 L780 238" stroke="#4a382a" stroke-width="2"/><rect width="800" height="360" fill="#05070a" opacity="${dark?.5:0}"/><rect width="800" height="360" fill="url(#vig)"/></svg>`}
 
 const sceneURL = (d) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sceneSVG(d));
+/* ── 자료 파일 (assets 폴더) ──
+   assets/manifest.json 에 시나리오별로 { scene: {장면: 파일}, img: {그림: 파일}, audio: {소리: 파일} } 을 적는다.
+   파일이 지정된 자리는 그 파일을, 없으면 기본 그림·합성음을 쓴다. 같은 이름으로 다시 올리면 교체된다. */
+let MAN = {};
+async function loadManifest() { try { const r = await fetch('assets/manifest.json', { cache: 'no-store' }); if (r.ok) MAN = await r.json(); } catch (_) { MAN = {}; } }
+const AS = () => MAN[R.room?.scenario_id] || {};
+const assetURL = (f) => 'assets/' + f + (MAN.v ? '?v=' + encodeURIComponent(MAN.v) : '');
+const DARK = {};                                   // 장면 사진의 어두운(불 꺼진) 버전은 자동으로 만든다
+function darkOf(url) {
+  if (DARK[url]) return DARK[url] === 'wait' ? null : DARK[url]; DARK[url] = 'wait';
+  const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'), k = Math.min(1, 1920 / im.width); c.width = im.width * k; c.height = im.height * k; const g = c.getContext('2d'); g.filter = 'brightness(.42) saturate(.8)'; g.drawImage(im, 0, 0, c.width, c.height); DARK[url] = c.toDataURL('image/jpeg', 0.85); } catch (_) { DARK[url] = url; } if (R.sceneKey) setScene(R.sceneKey); }; im.onerror = () => { DARK[url] = url; }; im.src = url; return null;
+}
+/* 장면 키(night, dark 등) → 그림 주소. 파일이 없으면 기본 그림 */
+function sceneSrc(key) {
+  key = key || R.sceneKey || 'night'; const sc = AS().scene || {};
+  if (sc[key]) return assetURL(sc[key]);
+  if (key === 'dark') { const base = sc.night || Object.values(sc)[0]; if (base) return darkOf(assetURL(base)) || sceneURL(true); }
+  return sceneURL(key === 'dark');
+}
+const sceneFile = (key) => { const sc = AS().scene || {}; key = key || R.sceneKey || 'night'; return !!(sc[key] || (key === 'dark' && Object.keys(sc).length)); };
 const AU={ctx:null,master:null,layers:{},scene:[],on:false};
 function auCtx(){if(AU.ctx)return AU.ctx;try{const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();AU.master=AU.ctx.createGain();AU.master.gain.value=0;AU.master.connect(AU.ctx.destination)}catch(err){}return AU.ctx}
 function noise(sec,type){const c=AU.ctx,b=c.createBuffer(1,Math.floor(c.sampleRate*sec),c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(type==='brown'){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b}
@@ -63,7 +83,12 @@ const LAYERS={
   [61,64.3,122.5].forEach((fq,i)=>{const o=c.createOscillator();o.type=i===2?'triangle':'sine';o.frequency.value=fq;const og=c.createGain();og.gain.value=i===2?.08:.35;o.connect(og).connect(g);o.start()});g.connect(out)},
  bright(out){const c=AU.ctx;[523.25,659.25,783.99,1046.5].forEach((fq,i)=>{const o=c.createOscillator();o.type='sine';o.frequency.value=fq;const g=c.createGain();g.gain.value=.05;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=.15+i*.07;lg.gain.value=.04;l.connect(lg).connect(g.gain);l.start();o.connect(g).connect(out);o.start()})}
 };
-function layer(id){if(AU.layers[id])return AU.layers[id];const g=AU.ctx.createGain();g.gain.value=0;g.connect(AU.master);LAYERS[id](g);
+/* 소리 자리: 음악 파일이 지정되어 있으면 그 파일을 반복 재생, 없으면 합성음 */
+const BUF={};
+async function fileLoop(url,out){try{if(!BUF[url]){const r=await fetch(url);if(!r.ok)throw 0;BUF[url]=await AU.ctx.decodeAudioData(await r.arrayBuffer())}const s=AU.ctx.createBufferSource();s.buffer=BUF[url];s.loop=true;s.connect(out);s.start();return true}catch(e){return false}}
+function layer(id){if(AU.layers[id])return AU.layers[id];const g=AU.ctx.createGain();g.gain.value=0;g.connect(AU.master);
+ const url=AU.fileOf&&AU.fileOf(id);
+ if(url)fileLoop(url,g).then(ok=>{if(!ok&&LAYERS[id])LAYERS[id](g)});else if(LAYERS[id])LAYERS[id](g);
  return AU.layers[id]=g}
 function auScene(list){AU.scene=list;if(!AU.ctx||!AU.on)return;const t=AU.ctx.currentTime;
  Object.keys(AU.layers).forEach(id=>{if(!list.some(x=>x.id===id))AU.layers[id].gain.setTargetAtTime(0,t,1.2)});
@@ -111,6 +136,7 @@ function sfx(name){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime,out=
  if(name==='ending'){tone(196,6,.16,'sine');tone(294,5.6,.1,'sine',.4);tone(392,5.2,.08,'sine',.8);tone(587,4.8,.05,'sine',1.2);tone(784,4,.03,'sine',1.6)}
 }
 
+AU.fileOf = (id) => { const f = (AS().audio || {})[id]; return f ? assetURL(f) : null; };
 function sound(on) { if (on && !auCtx()) return; AU.on = on && !!AU.ctx; if (!AU.ctx) return; AU.ctx.resume && AU.ctx.resume(); AU.master.gain.setTargetAtTime(on ? 0.8 : 0, AU.ctx.currentTime, 0.5); if (on) auScene(AU.scene); }
 let sndOn = (() => { try { return localStorage.getItem('snd') !== 'off'; } catch (_) { return true; } })();
 
@@ -294,7 +320,8 @@ function storyPlan(paras) {
   if (blocks.length && blocks[blocks.length - 1].img) t += T.storyImg / 2;
   return { blocks, sn, total: t + T.storyTail };
 }
-const illHtml = (id) => (ILL[id] || (/^https?:/.test(String(id)) ? `<img src="${esc(id)}" alt="">` : ''));
+const illHtml = (id) => { const f = (AS().img || {})[id]; if (f) return `<img src="${esc(assetURL(f))}" alt="">`; return ILL[id] || (/^https?:/.test(String(id)) ? `<img src="${esc(id)}" alt="">` : ''); };
+const hasIll = (id) => !!(id && ((AS().img || {})[id] || ILL[id]));
 const sents = (p) => String(p).match(/[^.?!…]+[.?!…]+["”’]?\s*|[^.?!…]+$/g) || [p];
 
 async function act(type, extra = {}) {
@@ -394,7 +421,7 @@ function html(e) {
 }
 function invHtml(p, id, opt = {}) {
   const priv = p.priv && !p.revealed && !p.share;
-  return `<div class="inv ${priv ? 'p' : ''}"><div class="ihd"><div><small>${IC.explore}조사 결과</small><h4>${esc(p.n)}</h4></div><span class="wb ${p.w}">${esc(P(p.w).name)}</span></div>${p.img && ILL[p.img] ? `<button class="ill" data-ill="${id ?? ''}" aria-label="자료 크게 보기">${ILL[p.img]}</button>` : ''}<div class="ibody"><p>${esc(p.t)}</p>${p.gain ? `<div class="gain">+ ${esc(p.gain)}</div>` : ''}</div>${priv ? '<div class="ifoot"><span class="ptag">나에게만 표시됩니다</span></div>' : p.forced ? '<div class="ifoot"><span class="pub">강제 공개됨</span></div>' : ''}</div>`;
+  return `<div class="inv ${priv ? 'p' : ''}"><div class="ihd"><div><small>${IC.explore}조사 결과</small><h4>${esc(p.n)}</h4></div><span class="wb ${p.w}">${esc(P(p.w).name)}</span></div>${hasIll(p.img) ? `<button class="ill" data-ill="${id ?? ''}" aria-label="자료 크게 보기">${illHtml(p.img)}</button>` : ''}<div class="ibody"><p>${esc(p.t)}</p>${p.gain ? `<div class="gain">+ ${esc(p.gain)}</div>` : ''}</div>${priv ? '<div class="ifoot"><span class="ptag">나에게만 표시됩니다</span></div>' : p.forced ? '<div class="ifoot"><span class="pub">강제 공개됨</span></div>' : ''}</div>`;
 }
 function cueRow(e) {
   const c = S().cue;
@@ -428,10 +455,10 @@ function animate(e, d, showAt) {
   if (e.kind === 'npc') typeIn(d.querySelector('.npc p'), el, T.npcChar);
   if (e.kind === 'note') typeIn(d.querySelector('.note2'), el, 30, false);
   if (e.kind === 'result') typeIn(d.querySelector('.res p'), el, 24);
-  if (e.kind === 'chapter') { setScene(p.scene === 'dark'); if (p.audio) auScene(p.audio); runChapter(e, el); }
+  if (e.kind === 'chapter') { setScene(p.scene || 'night'); if (p.audio) auScene(p.audio); runChapter(e, el); }
   if (e.kind === 'ending' && p.epi) runEnding(e, el);
   if (e.kind === 'lastword') runLastword(e, el);
-  if (e.kind === 'ending' && !p.epi) { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene(false); }
+  if (e.kind === 'ending' && !p.epi) { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene('night'); }
   if (e.kind === 'story') runStory(e, el, d.querySelector('.story'));
   if (e.kind === 'sys') { const tw = d.querySelector('[data-tw]'); if (tw) typeIn(tw, el, T.sysChar); if (fresh) { sfx(p.sfx || (p.kind === 'explore' ? 'explore' : 'sys')); if (p.shake) jolt(); } }
   if (e.kind === 'reveal') runReveal(e, el);
@@ -480,11 +507,12 @@ function typeIn(node, el = 0, per = T.sysChar, snd = true) {
 function setNow(p) { if (!p?.t) return; R.nowsit = p; const n = $('nowsit'); n.innerHTML = `<span class="nt" tabindex="0"><b>${esc(p.lab || '상황')}</b>${esc(p.t)}</span>`; n.hidden = false; }
 function jolt() { document.body.classList.add('shake'); $('flash').classList.add('on'); later(() => $('flash').classList.remove('on'), 180); later(() => document.body.classList.remove('shake'), 520); }
 function curtain(o, dur) {
-  const c = $('curtain'); $('cimg').src = sceneURL(!!o.dark); $('ct').textContent = o.top || ''; $('cs').textContent = o.small || ''; $('cb').textContent = o.big || ''; $('chint').textContent = '';
+  const c = $('curtain'); $('cimg').src = sceneSrc(o.dark ? 'dark' : 'night'); $('ct').textContent = o.top || ''; $('cs').textContent = o.small || ''; $('cb').textContent = o.big || ''; $('chint').textContent = '';
   c.className = ''; void c.offsetWidth; c.classList.add('on'); later(() => c.classList.add('img'), 700);
   later(() => { c.classList.remove('img'); c.classList.remove('on'); }, Math.max(1200, dur));
 }
-function setScene(dark) { $('scene').innerHTML = sceneSVG(dark); $('bgimg').src = sceneURL(dark); tbScene(sceneURL(dark)); }
+function setScene(key) { if (typeof key === 'boolean') key = key ? 'dark' : 'night'; R.sceneKey = key || 'night'; const src = sceneSrc(R.sceneKey);
+  $('scene').innerHTML = sceneFile(R.sceneKey) ? `<img src="${esc(src)}" alt="">` : sceneSVG(R.sceneKey === 'dark'); $('bgimg').src = src; tbScene(src); }
 /* 윗바 배경의 장면 그림: 바뀌면 천천히 겹쳐 바뀐다 */
 function tbScene(url) { const w = $('tbbg'); if (!w || w.dataset.u === url) return; w.dataset.u = url; const im = new Image(); im.alt = ''; im.src = url; w.append(im); requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add('on'))); later(() => { [...w.querySelectorAll('img')].slice(0, -1).forEach((x) => x.remove()); }, 2200); }
 
@@ -519,7 +547,7 @@ function drawAll() {
   drawBgm(); drawProg();
   $('chap').textContent = st.chapter || ''; $('when').textContent = st.places && st.place ? `${st.places[st.place]?.n || ''} · ${st.clock || ''}` : '';
   if (st.theme && !R.inSeq && !document.documentElement.classList.contains('thfade')) setTheme(st.ending ? (endTheme() || st.theme) : st.theme);
-  if (!$('scene').innerHTML) setScene(false);
+  if (!$('scene').innerHTML || R.sceneKey !== (st.scene || 'night')) setScene(st.scene || 'night');
   if (st.audio && !R.inSeq) auScene(st.audio);
   drawLw();
   renderParty(); counts(); drawMode(); drawCue(); drawAct(); drawLock();
@@ -527,7 +555,7 @@ function drawAll() {
   if (open) refreshSheet();
 }
 const AUN = { rain: '빗소리', wheels: '열차 바퀴', hum: '객차 진동', drone: '저음 앰비언트', bright: '새벽 화음' };
-function drawBgm() { const a = S().audio || [], b = $('bgm'); b.classList.toggle('off', !sndOn); $('bgmn').textContent = !sndOn ? '배경음 꺼짐' : a.length ? a.map((x) => x.file || AUN[x.id] || x.id).join(' · ') : '조용함'; }
+function drawBgm() { const a = S().audio || [], b = $('bgm'); b.classList.toggle('off', !sndOn); const au = AS().audio || {}; $('bgmn').textContent = !sndOn ? '배경음 꺼짐' : a.length ? a.map((x) => (au[x.id] ? String(au[x.id]).split('/').pop() : AUN[x.id] || x.id)).join(' · ') : '조용함'; }
 $('bgm').addEventListener('click', () => { sndOn = !sndOn; try { localStorage.setItem('snd', sndOn ? 'on' : 'off'); } catch (_) { /* 저장 불가 */ } sound(sndOn); drawBgm(); if (sndOn) later(() => sfx('tab'), 80); });
 function drawProg() {
   const st = S(), ch = st.chapters || [], el = $('prog'); if (!ch.length) { el.innerHTML = ''; return; }
@@ -651,7 +679,7 @@ $('invbody').addEventListener('click', async (e) => {
   }
   if (e.target.closest('.ill') && invCur) showIll(invCur);
 });
-function showIll(c) { $('lbi').innerHTML = ILL[c.img] || ''; $('lbt').textContent = c.t; $('lb').hidden = false; }
+function showIll(c) { $('lbi').innerHTML = illHtml(c.img); $('lbt').textContent = c.t; $('lb').hidden = false; }
 $('lbc').addEventListener('click', () => ($('lb').hidden = true));
 
 /* ── 프로필 미니, 상태 ── */
@@ -815,7 +843,7 @@ function runChapter(e, el) {
   const p = e.payload, s0 = p.showAt || Date.parse(e.created_at);
   if (el >= T.chap - 400) return;
   const tok = cineOn('');
-  const st = cset(`<div class="cbg"><img src="${sceneURL(p.scene === 'dark')}" alt=""></div><div class="ctit"><small>${esc(p.small || '')}</small><h2>${esc(p.big || p.t || '')}</h2><div class="cwhere">${esc(p.where || p.top || '')}</div></div>`, 'chap');
+  const st = cset(`<div class="cbg"><img src="${esc(sceneSrc(p.scene || 'night'))}" alt=""></div><div class="ctit"><small>${esc(p.small || '')}</small><h2>${esc(p.big || p.t || '')}</h2><div class="cwhere">${esc(p.where || p.top || '')}</div></div>`, 'chap');
   if (el < 1500) sfx('chapter');
   atS(s0, 300, () => st.classList.add('s1'));
   atS(s0, 900, () => st.classList.add('s2'));
@@ -1006,7 +1034,7 @@ function openSummary(fromSeq) {
   const bar = (v, m, c) => `<span class="sb ${c}"><i style="width:${v / m * 100}%"></i></span>`;
   const subt = (w, x) => `<div class="qs"><p>${fmt(x)}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div>`;
   $('scard').innerHTML = `<div class="shead"><span>SCENARIO TABLE · 플레이 기록</span><span>${esc(d.date)}</span></div>
-    <div class="sban"><img src="${sceneURL(false)}" alt=""><div><h1 class="stt">${esc(d.title)}</h1>${d.sub ? `<div class="ssubt">${esc(d.sub)}</div>` : ''}</div></div>
+    <div class="sban"><img src="${esc(sceneSrc('night'))}" alt=""><div><h1 class="stt">${esc(d.title)}</h1>${d.sub ? `<div class="ssubt">${esc(d.sub)}</div>` : ''}</div></div>
     <div class="sbx send"><small>ENDING ${d.i || ''} / ${d.total}</small><h2>${esc(d.n)}</h2></div>
     <div class="sp">${d.who.map((x) => `<div class="sbx spc">${av(P(x.w))}<div><b class="nm ${x.w}">${esc(x.name)}</b><div class="sr"><span>체력</span>${bar(x.hp, d.max, '')}<em>${x.hp}/${d.max}</em></div><div class="sr"><span>정신력</span>${bar(x.mp, d.max, 'm')}<em>${x.mp}/${d.max}</em></div>${x.st.length ? `<div class="sst2">${x.st.map((n) => `<span class="stk">${esc(n)}</span>`).join('')}</div>` : ''}</div></div>`).join('')}</div>
     <div class="sg"><div class="sbx"><small>플레이 시간</small><b>${d.time}</b></div><div class="sbx"><small>찾은 단서</small><b>${d.clues}개</b></div></div>
@@ -1028,7 +1056,7 @@ async function avatarImg(url) { if (!url) return null; try { const r = await fet
 async function saveSummary() {
   const d = summary(), W = 1080, H = 2600, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   await Promise.all(['400 20px "Noto Sans KR"', '700 20px "Noto Sans KR"', '600 40px "Noto Serif KR"', '400 20px "Gowun Batang"'].map((f) => document.fonts.load(f).catch(() => 0)));
-  const [bgi, ...avs] = await Promise.all([loadImg(sceneURL(false)).catch(() => null), ...d.who.map((x) => avatarImg(x.img))]);
+  const [bgi, ...avs] = await Promise.all([loadImg(sceneSrc('night')).catch(() => null), ...d.who.map((x) => avatarImg(x.img))]);
   const F = (w, sz, fam = 'Noto Sans KR') => `${w} ${sz}px "${fam}"`;
   const text = (s, x, y, f, col, al = 'left') => { g.font = f; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
   const rr = (x, y, w, h, r, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); } };
@@ -1083,7 +1111,7 @@ async function saveSummary() {
 /* ── 제목 화면 ── */
 function titleScreen() {
   const ts = $('ts'), c = $('tsc'), st = S(), status = R.room?.status;
-  $('tsimg').src = sceneURL(false); ts.hidden = false; ts.classList.remove('out');
+  $('tsimg').src = sceneSrc(S().scene || 'night'); ts.hidden = false; ts.classList.remove('out');
   const online = $('connn').textContent.startsWith('2');
   const row = (w, txt, ok) => R.members[w] ? `<div class="${ok ? 'ok' : ''}">${av(P(w))}<div><b>${esc(P(w).name)}</b>${w === R.seat ? '<small><button class="edp" data-tsprof>캐릭터 수정</button></small>' : ''}</div><span class="st">${txt}</span></div>` : `<div><span class="av B">?</span><div><b>아직 없음</b></div><span class="st">초대를 기다리는 중</span></div>`;
   const title = esc(st.title || R.room?.scenario_title || '');
@@ -1114,6 +1142,7 @@ const _drawAll = drawAll;
 drawAll = function () { _drawAll(); if (!$('ts').hidden && R.room?.status === 'playing' && S().ready?.A && S().ready?.B && $('tsc').querySelector('#tsgo')) closeTs(); };
 
 /* 시작 */
+await loadManifest();
 const { data: { session } } = await sb.auth.getSession();
 me = session?.user || null;
 route();
