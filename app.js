@@ -34,6 +34,7 @@ const errMsg = (e) => ERR[e] || ERR[String(e).replace(/^.*?: /, '')] || ('문제
 /* ── 그림, 장면, 소리 (시안과 동일) ── */
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ILL={
+ platform:`<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="pfs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0e14"/><stop offset="1" stop-color="#1a1714"/></linearGradient><radialGradient id="pfl"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient></defs><rect width="320" height="140" fill="url(#pfs)"/><rect x="150" y="58" width="190" height="46" rx="6" fill="#16191d"/><g fill="#e9c88f" opacity=".75"><rect x="160" y="66" width="22" height="14" rx="2"/><rect x="190" y="66" width="22" height="14" rx="2"/><rect x="220" y="66" width="22" height="14" rx="2"/><rect x="250" y="66" width="22" height="14" rx="2" opacity=".4"/><rect x="280" y="66" width="22" height="14" rx="2"/><rect x="310" y="66" width="22" height="14" rx="2"/></g><rect x="150" y="98" width="190" height="4" fill="#0b0c0e"/><path d="M0 104 L320 104 L320 140 L0 140 Z" fill="#221d18"/><path d="M0 104 L320 104" stroke="#c9b48a" stroke-width="1.5" opacity=".5"/><g opacity=".35" fill="#ffd9a0"><ellipse cx="60" cy="112" rx="34" ry="3"/><ellipse cx="130" cy="112" rx="30" ry="3"/></g><g><circle cx="60" cy="40" r="34" fill="url(#pfl)"/><rect x="58" y="40" width="4" height="64" fill="#2c2a28"/><rect x="52" y="36" width="16" height="6" rx="2" fill="#3a3632"/><circle cx="60" cy="43" r="3" fill="#ffe6b8"/></g><g><circle cx="130" cy="44" r="28" fill="url(#pfl)"/><rect x="128" y="44" width="4" height="60" fill="#2c2a28"/><rect x="123" y="40" width="14" height="6" rx="2" fill="#3a3632"/><circle cx="130" cy="47" r="2.5" fill="#ffe6b8"/></g><g><rect x="93" y="14" width="2" height="16" fill="#2c2a28"/><circle cx="94" cy="38" r="11" fill="#e9dfc9" stroke="#3a3632" stroke-width="2"/><line x1="94" y1="38" x2="94" y2="30" stroke="#1a1714" stroke-width="1.6"/><line x1="94" y1="38" x2="96.5" y2="40" stroke="#1a1714" stroke-width="1.6"/></g><g fill="#0d0c0b"><path d="M84 104 v-18 a5 5 0 0 1 10 0 v18 z"/><circle cx="89" cy="80" r="4"/><path d="M108 104 v-16 a5 5 0 0 1 10 0 v16 z"/><circle cx="113" cy="82" r="4"/></g><g stroke="#c9d3dc" stroke-opacity=".22" stroke-width=".8"><line x1="104" y1="17" x2="101" y2="29"/><line x1="208" y1="8" x2="205" y2="20"/><line x1="171" y1="40" x2="168" y2="52"/><line x1="19" y1="56" x2="16" y2="68"/><line x1="12" y1="48" x2="9" y2="60"/><line x1="22" y1="10" x2="19" y2="22"/><line x1="136" y1="91" x2="133" y2="103"/><line x1="40" y1="25" x2="37" y2="37"/><line x1="201" y1="104" x2="198" y2="116"/><line x1="185" y1="44" x2="182" y2="56"/><line x1="312" y1="5" x2="309" y2="17"/><line x1="275" y1="32" x2="272" y2="44"/><line x1="46" y1="13" x2="43" y2="25"/><line x1="99" y1="90" x2="96" y2="102"/><line x1="58" y1="64" x2="55" y2="76"/><line x1="204" y1="41" x2="201" y2="53"/><line x1="175" y1="7" x2="172" y2="19"/><line x1="19" y1="23" x2="16" y2="35"/><line x1="218" y1="47" x2="215" y2="59"/><line x1="101" y1="64" x2="98" y2="76"/><line x1="145" y1="33" x2="142" y2="45"/><line x1="254" y1="77" x2="251" y2="89"/><line x1="78" y1="63" x2="75" y2="75"/><line x1="168" y1="96" x2="165" y2="108"/><line x1="233" y1="32" x2="230" y2="44"/><line x1="314" y1="13" x2="311" y2="25"/><line x1="134" y1="83" x2="131" y2="95"/><line x1="49" y1="54" x2="46" y2="66"/><line x1="13" y1="74" x2="10" y2="86"/><line x1="245" y1="63" x2="242" y2="75"/><line x1="280" y1="35" x2="277" y2="47"/><line x1="222" y1="65" x2="219" y2="77"/><line x1="186" y1="50" x2="183" y2="62"/><line x1="269" y1="104" x2="266" y2="116"/><line x1="152" y1="73" x2="149" y2="85"/><line x1="19" y1="77" x2="16" y2="89"/><line x1="207" y1="109" x2="204" y2="121"/><line x1="263" y1="31" x2="260" y2="43"/><line x1="123" y1="74" x2="120" y2="86"/><line x1="7" y1="51" x2="4" y2="63"/><line x1="54" y1="13" x2="51" y2="25"/><line x1="19" y1="85" x2="16" y2="97"/><line x1="41" y1="27" x2="38" y2="39"/><line x1="125" y1="96" x2="122" y2="108"/><line x1="26" y1="49" x2="23" y2="61"/><line x1="176" y1="97" x2="173" y2="109"/><line x1="262" y1="95" x2="259" y2="107"/><line x1="89" y1="46" x2="86" y2="58"/><line x1="115" y1="97" x2="112" y2="109"/><line x1="306" y1="17" x2="303" y2="29"/><line x1="56" y1="26" x2="53" y2="38"/><line x1="75" y1="53" x2="72" y2="65"/><line x1="189" y1="29" x2="186" y2="41"/><line x1="1" y1="46" x2="-2" y2="58"/><line x1="118" y1="62" x2="115" y2="74"/><line x1="305" y1="76" x2="302" y2="88"/><line x1="165" y1="68" x2="162" y2="80"/><line x1="216" y1="6" x2="213" y2="18"/><line x1="288" y1="86" x2="285" y2="98"/><line x1="280" y1="88" x2="277" y2="100"/><line x1="126" y1="44" x2="123" y2="56"/><line x1="33" y1="70" x2="30" y2="82"/><line x1="20" y1="7" x2="17" y2="19"/><line x1="67" y1="18" x2="64" y2="30"/><line x1="109" y1="6" x2="106" y2="18"/><line x1="0" y1="17" x2="-3" y2="29"/><line x1="32" y1="40" x2="29" y2="52"/><line x1="8" y1="96" x2="5" y2="108"/><line x1="197" y1="16" x2="194" y2="28"/><line x1="81" y1="38" x2="78" y2="50"/><line x1="117" y1="14" x2="114" y2="26"/><line x1="272" y1="109" x2="269" y2="121"/><line x1="149" y1="53" x2="146" y2="65"/><line x1="27" y1="11" x2="24" y2="23"/><line x1="110" y1="29" x2="107" y2="41"/><line x1="265" y1="18" x2="262" y2="30"/><line x1="7" y1="105" x2="4" y2="117"/><line x1="169" y1="16" x2="166" y2="28"/><line x1="174" y1="3" x2="171" y2="15"/><line x1="169" y1="108" x2="166" y2="120"/><line x1="276" y1="77" x2="273" y2="89"/><line x1="84" y1="40" x2="81" y2="52"/><line x1="53" y1="85" x2="50" y2="97"/><line x1="170" y1="86" x2="167" y2="98"/><line x1="105" y1="25" x2="102" y2="37"/><line x1="260" y1="108" x2="257" y2="120"/><line x1="273" y1="89" x2="270" y2="101"/><line x1="262" y1="81" x2="259" y2="93"/><line x1="73" y1="57" x2="70" y2="69"/><line x1="114" y1="3" x2="111" y2="15"/></g><rect width="320" height="140" fill="#000" opacity=".12"/></svg>`,
  key:`<svg viewBox="0 0 320 140"><rect width="320" height="140" fill="#14110e"/><ellipse cx="160" cy="112" rx="120" ry="10" fill="#000" opacity=".5"/><circle cx="96" cy="70" r="26" fill="none" stroke="#8a6a42" stroke-width="10"/><circle cx="96" cy="70" r="26" fill="none" stroke="#c9a46e" stroke-width="2" opacity=".6"/><rect x="120" y="64" width="130" height="12" rx="3" fill="#7a5c38"/><rect x="214" y="76" width="10" height="20" fill="#7a5c38"/><rect x="232" y="76" width="10" height="14" fill="#7a5c38"/><text x="96" y="76" text-anchor="middle" font-family="serif" font-size="16" fill="#e8d3a8">07</text><g fill="#6b4a2a" opacity=".55"><circle cx="150" cy="68" r="3"/><circle cx="190" cy="73" r="2"/><circle cx="110" cy="50" r="3"/></g></svg>`,
  letter:`<svg viewBox="0 0 320 140"><rect width="320" height="140" fill="#14110e"/><g transform="rotate(-4 160 70)"><rect x="70" y="22" width="180" height="100" rx="3" fill="#d9ccb0"/><path d="M70 22 L160 82 L250 22" fill="none" stroke="#a8977a" stroke-width="2"/><circle cx="160" cy="82" r="12" fill="#7a2a22"/><path d="M90 104 h60 M90 112 h80" stroke="#6b5d48" stroke-width="2"/></g></svg>`,
  window:`<svg viewBox="0 0 320 140"><rect width="320" height="140" fill="#0d1218"/><g fill="#ffd79a"><circle cx="40" cy="96" r="3" opacity=".8"/><circle cx="120" cy="96" r="3" opacity=".8"/><circle cx="200" cy="96" r="3" opacity=".8"/><circle cx="280" cy="96" r="3" opacity=".8"/></g><g stroke="#3a3a3a" stroke-width="3"><path d="M40 98 V130 M120 98 V130 M200 98 V130 M280 98 V130"/></g><path d="M196 90 L204 102 M202 88 L198 100" stroke="#e8eef5" stroke-width="1.2"/><rect x="2" y="2" width="316" height="136" fill="none" stroke="#3b2f25" stroke-width="6" rx="8"/></svg>`
@@ -274,8 +275,26 @@ const lockLine = `<div class="lockline">${LOCK}이 카드를 마칠 때까지 �
 
 /* 연출 시간 (서버 엔진과 같은 값) */
 const T = { curtain: 4400, sysChar: 14, storySent: 3500, storyPara: 4500, storyTail: 5300, cardFrame: 600, cardImg: 1300, cardNoImg: 300, cardChar: 45, cardGain: 900, reveal: 4400,
-  npcChar: 32, npcGap: 1200, pickGap: 700,
+  npcChar: 32, npcGap: 1200, pickGap: 700, chap: 7000, storyImg: 1600,
+  rvSeal: 1800, rvLabel: 1200, rvChar: 40, rvGap: 1200, rsChar: 24, rsHold: 2800,
   endBlack: 4200, epiChar: 70, epiGap: 1300, endTitle: 12700, lwSeal: 1400, lwFlip: 900, lwChar: 45, lwHold: 4000, lwFade: 1500, credits: 17600 };
+/* 이야기 일정 (서버 엔진과 같은 계산) */
+function storyPlan(paras) {
+  const blocks = [], sn = [];
+  for (const it of paras || []) {
+    if (typeof it === 'string') { const last = blocks[blocks.length - 1]; if (last && !last.img) last.paras.push(it); else blocks.push({ img: null, cap: '', paras: [it] }); }
+    else blocks.push({ img: it.img || null, cap: it.cap || '', paras: [...(it.paras || [])] });
+  }
+  let t = 0, first = true;
+  blocks.forEach((b, bi) => {
+    const prev = bi ? blocks[bi - 1].img : null;
+    if ((b.img || null) !== (prev || null)) t += T.storyImg;
+    b.paras.forEach((p, pi) => sents(p).forEach((s, si) => { if (first) first = false; else t += si === 0 ? T.storyPara : T.storySent; sn.push({ b: bi, p: pi, s, at: t }); }));
+  });
+  if (blocks.length && blocks[blocks.length - 1].img) t += T.storyImg / 2;
+  return { blocks, sn, total: t + T.storyTail };
+}
+const illHtml = (id) => (ILL[id] || (/^https?:/.test(String(id)) ? `<img src="${esc(id)}" alt="">` : ''));
 const sents = (p) => String(p).match(/[^.?!…]+[.?!…]+["”’]?\s*|[^.?!…]+$/g) || [p];
 
 async function act(type, extra = {}) {
@@ -287,7 +306,7 @@ async function act(type, extra = {}) {
 
 function leaveGame() {
   if (R.ch) { sb.removeChannel(R.ch); R.ch = null; } R.pres = undefined; R.wasLk = undefined; R.mvRound = undefined;
-  R.timers.forEach(clearTimeout); R.timers = []; R.id = null; R.room = null; endOff(); $('summ').hidden = true;
+  R.timers.forEach(clearTimeout); R.timers = []; R.id = null; R.room = null; endOff(); $('summ').hidden = true; R.cineTok = (R.cineTok || 0) + 1; $('cine').hidden = true; $('cine').className = ''; document.body.classList.remove('cine');
   $('ts').hidden = true; $('readbar').hidden = true; document.body.classList.remove('reading', 'scrolled', 'hidetop');
   if (AU.ctx) auScene([]);
 }
@@ -366,7 +385,7 @@ function html(e) {
     case 'inv': return invHtml(p, e.id);
     case 'reveal': return `<div class="reveal"><div class="cl">동시 행동 공개</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><b>${esc(x.label)}</b><p>${fmt(x.t || '(말없이 선택했다.)')}</p></div>`).join('')}</div></div>`;
     case 'result': return `<div class="res"><div class="cl">행동 결과</div><p>${esc(p.t)}</p><ul>${(p.cost || []).map((c) => `<li><span>대가</span>${esc(c)}</li>`).join('')}${(p.fxt || []).map((c) => `<li><span>상태</span>${esc(c)}</li>`).join('')}${(p.unlock || []).map((c) => `<li><span>해금</span>${esc(c)}</li>`).join('')}</ul></div>`;
-    case 'story': return `<div class="story"><div class="sl">${esc(p.lab)}</div>${(p.paras || []).map((x, i) => `<p class="${i ? '' : 'first'}">${sents(x).map((s) => `<span class="sn">${esc(s)}</span>`).join('')}</p>`).join('')}<div class="orn">◆</div></div>`;
+    case 'story': { let k = 0; return `<div class="story"><div class="sl">${esc(p.lab)}</div>${storyPlan(p.paras).blocks.map((b) => `${b.img ? `<figure class="sfig"><button class="ill" data-sill="${esc(b.img)}" data-cap="${esc(b.cap)}" aria-label="그림 크게 보기">${illHtml(b.img)}</button>${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>` : ''}${b.paras.map((x) => `<p class="${k++ ? '' : 'first'}">${esc(x)}</p>`).join('')}`).join('')}<div class="orn">◆</div></div>`; }
     case 'end': return `<div class="endcard"><small>엔딩 ${p.i} / ${(p.list || []).length}</small><h3>${esc(p.n)}</h3><ul class="endl">${(p.list || []).map((x) => `<li class="${x.id === p.eid ? 'on' : ''}">${x.id === p.eid ? esc(x.n) + ' · 도달' : '???'}<span>${x.id === p.eid ? '' : '힌트 · '}${esc(x.h)}</span></li>`).join('')}</ul><button class="btn sm" data-sum>결산 보기</button></div>`;
     case 'ending': return p.epi ? `<div class="story epil"><div class="sl">에필로그 · ${esc(p.n)}</div>${p.epi.map((x) => `<p>${esc(x)}</p>`).join('')}<div class="orn">◆</div></div>` : '';
     case 'lastword': return `<div class="reveal"><div class="cl">마지막 한 마디</div><div class="cards">${[['A', p.a], ['B', p.b]].map(([w, x]) => `<div class="card ${w}">${av(P(w))}<div class="nm ${w}">${esc(P(w).name)}</div><p>${fmt(x)}</p></div>`).join('')}</div></div>`;
@@ -405,17 +424,17 @@ function place(e, quiet) {
 function animate(e, d, showAt) {
   const p = e.payload || {}, el = snow() - showAt;
   const fresh = el < 1500;
-  if (fresh) { const k = { chapter: 'chapter', story: 'story', note: 'note', npc: 'npc', pick: 'pick', result: 'result' }[e.kind]; if (k) sfx(k); if (e.kind === 'rp' && e.actor !== R.seat) sfx('rp'); }
+  if (fresh) { const k = { note: 'note', npc: 'npc', pick: 'pick', result: 'result' }[e.kind]; if (k) sfx(k); if (e.kind === 'rp' && e.actor !== R.seat) sfx('rp'); }
   if (e.kind === 'npc') typeIn(d.querySelector('.npc p'), el, T.npcChar);
   if (e.kind === 'note') typeIn(d.querySelector('.note2'), el, 30, false);
   if (e.kind === 'result') typeIn(d.querySelector('.res p'), el, 24);
-  if (e.kind === 'chapter') { if (el < T.curtain - 600) curtain({ top: p.top, small: p.small, big: p.big, dark: p.scene === 'dark' }, T.curtain - el); setScene(p.scene === 'dark'); if (p.audio) auScene(p.audio); }
+  if (e.kind === 'chapter') { setScene(p.scene === 'dark'); if (p.audio) auScene(p.audio); runChapter(e, el); }
   if (e.kind === 'ending' && p.epi) runEnding(e, el);
   if (e.kind === 'lastword') runLastword(e, el);
   if (e.kind === 'ending' && !p.epi) { if (el < T.curtain - 600) curtain({ top: `엔딩 ${p.i} / ${p.total}`, small: 'ENDING', big: p.n }, T.curtain - el); if (p.audio) auScene(p.audio); if (p.theme) later(() => setTheme(p.theme, true), Math.max(0, 4000 - el)); setScene(false); }
-  if (e.kind === 'story') playStory(d.querySelector('.story'), el);
+  if (e.kind === 'story') runStory(e, el, d.querySelector('.story'));
   if (e.kind === 'sys') { const tw = d.querySelector('[data-tw]'); if (tw) typeIn(tw, el, T.sysChar); if (fresh) { sfx(p.sfx || (p.kind === 'explore' ? 'explore' : 'sys')); if (p.shake) jolt(); } }
-  if (e.kind === 'reveal' && el < T.reveal) { const c = d.querySelector('.cards'); c.style.visibility = 'hidden'; const dr = document.createElement('div'); dr.className = 'drama'; dr.innerHTML = '두 사람의 선언이 모두 봉인되었습니다<small>공개합니다</small>'; d.prepend(dr); if (fresh) sfx('seal'); later(() => { dr.remove(); c.style.visibility = ''; d.classList.add('fresh'); sfx('crack'); sfx('card'); d.querySelectorAll('.card p').forEach((x) => typeIn(x, Math.max(0, el - 3300), 34, x === d.querySelector('.card p'))); toBottom(); }, Math.max(0, 2400 - el)); }
+  if (e.kind === 'reveal') runReveal(e, el);
   if (e.kind === 'inv' && p.reveal) { if (fresh) sfx('inv'); playCard(d, el); }
   if (e.kind === 'inv' && !p.reveal && el < 1500 && p.revealed) sfx('card');
 }
@@ -465,7 +484,9 @@ function curtain(o, dur) {
   c.className = ''; void c.offsetWidth; c.classList.add('on'); later(() => c.classList.add('img'), 700);
   later(() => { c.classList.remove('img'); c.classList.remove('on'); }, Math.max(1200, dur));
 }
-function setScene(dark) { $('scene').innerHTML = sceneSVG(dark); $('bgimg').src = sceneURL(dark); }
+function setScene(dark) { $('scene').innerHTML = sceneSVG(dark); $('bgimg').src = sceneURL(dark); tbScene(sceneURL(dark)); }
+/* 윗바 배경의 장면 그림: 바뀌면 천천히 겹쳐 바뀐다 */
+function tbScene(url) { const w = $('tbbg'); if (!w || w.dataset.u === url) return; w.dataset.u = url; const im = new Image(); im.alt = ''; im.src = url; w.append(im); requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add('on'))); later(() => { [...w.querySelectorAll('img')].slice(0, -1).forEach((x) => x.remove()); }, 2200); }
 
 /* ── 스크롤과 새 기록 배지 ── */
 const lastEl = () => $('log').lastElementChild;
@@ -474,7 +495,7 @@ const wideNow = () => matchMedia('(min-width:1100px)').matches;
 const viewBottom = () => (wideNow() ? $('logwrap').getBoundingClientRect().bottom : innerHeight - $('dock').offsetHeight);
 const nearBottom = () => { const l = lastEl(); if (!l) return true; return l.getBoundingClientRect().top <= viewBottom() + 80; };
 function toBottom() { R.unread = 0; badge(); requestAnimationFrame(() => requestAnimationFrame(() => { const l = lastEl(); if (!l) return; const dy = l.getBoundingClientRect().bottom - viewBottom() + 14;
-  if (wideNow()) { const w = $('logwrap'); w.scrollTo({ top: Math.max(0, w.scrollTop + dy), behavior: 'smooth' }); } else scrollTo({ top: Math.max(0, scrollY + dy), behavior: 'smooth' }); })); }
+  if (wideNow()) { const w = $('logwrap'); w.scrollTo({ top: Math.max(0, w.scrollTop + dy), behavior: 'instant' }); } else scrollTo({ top: Math.max(0, scrollY + dy), behavior: 'instant' }); })); }
 $('logwrap').addEventListener('scroll', () => { if (R.unread) { const l = lastEl(); if (l && l.getBoundingClientRect().bottom <= viewBottom() + 20) { R.unread = 0; badge(); } } }, { passive: true });
 function badge() { const b = $('unread'); if (!R.unread) { b.hidden = true; return; } $('unn').textContent = R.unread;
   if (wideNow()) { const r = $('logwrap').getBoundingClientRect(); b.style.bottom = (innerHeight - r.bottom + 12) + 'px'; b.style.right = (innerWidth - r.right + 16) + 'px'; } else { b.style.bottom = ($('dock').offsetHeight + 10) + 'px'; b.style.right = ''; }
@@ -698,7 +719,7 @@ function refreshSheet() {
 }
 function toTxt() {
   return R.events.map((e) => { const p = e.payload || {}, t = `[${hhmm(e.created_at)}] `, nm = (w) => P(w).name; switch (e.kind) {
-    case 'chapter': return `\n===== ${p.t} =====`; case 'story': return `── ${p.lab} ──\n${(p.paras || []).join('\n\n')}`;
+    case 'chapter': return `\n===== ${p.t} =====`; case 'story': return `── ${p.lab} ──\n${storyPlan(p.paras).blocks.map((b) => (b.img ? `[그림${b.cap ? ': ' + b.cap : ''}]\n` : '') + b.paras.join('\n\n')).join('\n\n')}`;
     case 'sys': return `${t}[SYSTEM — ${p.lab}${p.gap ? ' · ' + p.gap : ''}]\n${p.t}`; case 'note': return `${t}${p.t}`; case 'npc': return `${t}[${p.who}]\n${p.t}`;
     case 'pick': return `${t}[${nm(e.actor)} — 대화 선택] ${p.t}`; case 'rp': return `${t}[${nm(e.actor)}]${e.edited_at ? ' (수정됨)' : ''}\n${p.t}`;
     case 'inv': return `${t}[${nm(p.w)} — 조사: ${p.n}]\n${p.t}${p.gain ? '\n+ ' + p.gain : ''}`;
@@ -751,6 +772,7 @@ $('log').addEventListener('click', async (e) => {
     R.shown.get(x.id).innerHTML = html(x); return; }
   if (e.target.closest('[data-ill]')) { const x = find('ill'); if (x) showIll(x.payload); return; }
   if (e.target.closest('[data-goinv]')) openInv();
+  const sil = e.target.closest('[data-sill]'); if (sil) { $('lbi').innerHTML = illHtml(sil.dataset.sill); $('lbt').textContent = sil.dataset.cap || ''; $('lb').hidden = false; }
   if (e.target.closest('[data-sum]')) openSummary();
 });
 
@@ -772,6 +794,101 @@ $('psave').addEventListener('click', async () => {
   if (error) { toast(errMsg(error.message), 1); return; }
   $('pm').hidden = true; await loadAll(false); $('log').innerHTML = ''; R.shown = new Map(); R.events.forEach((e) => place(e, true)); if (!$('ts').hidden) titleScreen();
 });
+
+/* ============================================================
+   영화식 연출 (챕터 시작 · 챕터 이야기 · 동시 행동 공개)
+   검은 띠가 내려오고 UI가 잠시 사라진다. 모든 박자는 서버가 정한 시각(showAt) 기준
+   ============================================================ */
+function cineOn(cls) {
+  const c = $('cine'); R.cineTok = (R.cineTok || 0) + 1; c.hidden = false; c.className = cls || '';
+  document.body.classList.add('cine'); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('on'))); return R.cineTok;
+}
+function cineOff(tok) {
+  later(() => { if (tok !== R.cineTok) return; const c = $('cine'); c.classList.remove('on', 'slit', 'slit2'); document.body.classList.remove('cine'); $('cstage').classList.remove('on');
+    later(() => { if (tok === R.cineTok) { c.hidden = true; $('cstage').innerHTML = ''; } }, 2300); toBottom(); }, 250);
+}
+const atS = (s0, ms, f) => R.timers.push(later(f, Math.max(0, s0 + ms - snow())));
+const cset = (h, cls) => { const s = $('cstage'); s.className = 'cstage ' + (cls || ''); s.innerHTML = h; requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on'))); return s; };
+
+/* 챕터 시작: 장면 그림이 밝아지며 CHAPTER, 이름(흐림 → 선명), 장소·시각 */
+function runChapter(e, el) {
+  const p = e.payload, s0 = p.showAt || Date.parse(e.created_at);
+  if (el >= T.chap - 400) return;
+  const tok = cineOn('');
+  const st = cset(`<div class="cbg"><img src="${sceneURL(p.scene === 'dark')}" alt=""></div><div class="ctit"><small>${esc(p.small || '')}</small><h2>${esc(p.big || p.t || '')}</h2><div class="cwhere">${esc(p.where || p.top || '')}</div></div>`, 'chap');
+  if (el < 1500) sfx('chapter');
+  atS(s0, 300, () => st.classList.add('s1'));
+  atS(s0, 900, () => st.classList.add('s2'));
+  atS(s0, 1500, () => st.classList.add('s3'));
+  atS(s0, 2600, () => st.classList.add('s4'));
+  atS(s0, T.chap - 1100, () => { if (tok === R.cineTok) st.classList.remove('on'); });
+  atS(s0, T.chap - 250, () => cineOff(tok));
+}
+
+/* 챕터 이야기: 무대에서 타자기로. 그림 덩어리는 위에 그림, 아래에 글. 끝나면 로그에 지금 모양 그대로 */
+function runStory(e, el, box) {
+  const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), plan = storyPlan(p.paras);
+  if (el >= plan.total - 600) return;
+  box?.classList.add('hold');
+  const tok = cineOn('');
+  const st = cset(`<div class="slab2">${esc(p.lab || '')}</div><div class="simgw" id="simgw"></div><div class="stx" id="stx"></div>`, 'stry');
+  if (el < 1500) sfx('story');
+  const imgw = st.querySelector('#simgw'), stx = st.querySelector('#stx'); let pEl = null, curP = -1;
+  const setBlock = (b, fade) => {
+    if (b.img) { const d = document.createElement('figure'); d.className = 'simg'; d.innerHTML = `${illHtml(b.img)}${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}`; imgw.append(d); st.classList.add('hasimg');
+      requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))); later(() => [...imgw.children].slice(0, -1).forEach((x) => x.remove()), 1700); }
+    else { [...imgw.children].forEach((x) => x.classList.remove('on')); st.classList.remove('hasimg'); later(() => { if (!st.classList.contains('hasimg')) imgw.innerHTML = ''; }, 1700); }
+    curP = -1; pEl = null;
+    if (fade) { stx.classList.add('out'); later(() => { stx.innerHTML = ''; stx.classList.remove('out'); }, 600); } else stx.innerHTML = '';
+  };
+  plan.blocks.forEach((b, bi) => {
+    const first = plan.sn.find((x) => x.b === bi); if (!first) return;
+    const prev = bi ? plan.blocks[bi - 1].img : null, change = (b.img || null) !== (prev || null);
+    const sw = first.at - (change ? T.storyImg : 0);
+    atS(s0, Math.max(0, sw), () => setBlock(b, sw < first.at && bi > 0));
+  });
+  plan.sn.forEach((x, i) => {
+    const slot = (plan.sn[i + 1]?.at ?? x.at + T.storySent) - x.at, per = Math.max(18, Math.min(70, slot * 0.75 / Math.max(1, x.s.length)));
+    atS(s0, x.at, () => {
+      if (x.p !== curP || !pEl || !pEl.isConnected) { pEl = document.createElement('p'); stx.append(pEl); curP = x.p; }
+      const sp = document.createElement('span'); sp.textContent = x.s; pEl.append(sp); typeIn(sp, snow() - s0 - x.at, per, 'soft');
+    });
+  });
+  atS(s0, plan.total - 1100, () => { if (tok === R.cineTok) st.classList.remove('on'); });
+  atS(s0, plan.total - 300, () => { box?.classList.remove('hold'); cineOff(tok); });
+}
+
+/* 동시 행동 공개: 좁은 틈에서 먼저 봉인한 사람부터 한 사람씩 (선택지 + 자막), 이어서 행동 결과 */
+function runReveal(e, el) {
+  const p = e.payload, s0 = p.showAt || Date.parse(e.created_at), X = { A: p.a, B: p.b };
+  const order = p.first ? [p.first, p.first === 'A' ? 'B' : 'A'] : ['A', 'B'];
+  let t = T.rvSeal; const sch = order.map((w) => { const lab = t, txt = t + T.rvLabel, end = txt + String(X[w].t || '').length * T.rvChar; t = end + T.rvGap; return { w, lab, txt }; });
+  const resAt = t, resEv = () => R.events.find((x) => x.kind === 'result' && x.seq > e.seq);
+  const r0 = resEv(); if (r0 && el >= resAt + T.rsChar * String(r0.payload.t).length + T.rsHold - 400) return;
+  if (!r0 && el >= resAt + 8000) return;
+  const tok = cineOn('slit');
+  cset(`<div class="rv2"><div class="k">동시 행동 공개</div><div class="lwseal"><span class="sealmark">◆</span><span class="sealmark">◆</span>두 사람의 선언이 모두 봉인되었습니다</div></div>`);
+  if (el < 1200) sfx('seal');
+  atS(s0, sch[0].lab, () => {
+    const st = cset(`<div class="rv2"><div class="k">동시 행동 공개</div>${order.map((w) => `<div class="rvp" data-w="${w}"><div class="rvl">${esc(X[w].label)}</div><p>${fmt(X[w].t || '(말없이 선택했다.)')}</p><div class="by">${av(P(w))}<b class="nm ${w}">${esc(P(w).name)}</b></div></div>`).join('')}</div>`);
+    sch.forEach((x, i) => {
+      const node = st.querySelector(`.rvp[data-w="${x.w}"]`), q = node.querySelector('p');
+      q.dataset.full = '1'; const full = q.innerHTML; q.innerHTML = '';
+      atS(s0, x.lab, () => { node.classList.add('on'); if (i) st.querySelector(`.rvp[data-w="${sch[0].w}"]`).classList.add('dim'); if (snow() - s0 < x.lab + 600) sfx('page'); });
+      atS(s0, x.txt, () => { q.innerHTML = full; typeIn(q, snow() - s0 - x.txt, T.rvChar, 'soft'); });
+    });
+  });
+  atS(s0, resAt, () => {
+    const r = resEv(); if (!r) { cineOff(tok); return; }
+    const rt = String(r.payload.t), endAt = resAt + rt.length * T.rsChar + T.rsHold;
+    $('cine').classList.add('slit2');
+    const st = cset(`<div class="rv2"><div class="k">행동 결과</div><p class="rvres">${esc(rt)}</p></div>`);
+    if (snow() - s0 < resAt + 800) sfx('result');
+    typeIn(st.querySelector('.rvres'), snow() - s0 - resAt, T.rsChar, 'soft');
+    atS(s0, endAt - 1000, () => { if (tok === R.cineTok) st.classList.remove('on'); });
+    atS(s0, endAt - 250, () => cineOff(tok));
+  });
+}
 
 /* ============================================================
    엔딩 연출: 암전 → 엔딩 글 → 엔딩 이름 → 마지막 한 마디 → 크레딧 → 결산
