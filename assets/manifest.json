@@ -1,0 +1,90 @@
+{
+ "v": "4",
+ "lastsunset": {
+  "scene": {
+   "night": "lastsunset/keyart.jpg",
+   "home": "lastsunset/home.jpg",
+   "terminal": "lastsunset/terminal.jpg",
+   "bus": "lastsunset/bus.jpg",
+   "village": "lastsunset/village.jpg",
+   "busnight": "lastsunset/busnight.jpg",
+   "shelter": "lastsunset/shelter.jpg",
+   "photoroom": "lastsunset/photoroom.jpg",
+   "central": "lastsunset/central.jpg"
+  },
+  "img": {
+   "sky": "lastsunset/home.jpg",
+   "radio": "lastsunset/radio.svg",
+   "notice": "lastsunset/notice.svg",
+   "terminal": "lastsunset/terminal.jpg",
+   "permit": "lastsunset/permit.svg",
+   "bus": "lastsunset/bus.jpg",
+   "village": "lastsunset/village.jpg",
+   "logbook": "lastsunset/logbook.svg",
+   "chart": "lastsunset/chart.svg",
+   "nightroad": "lastsunset/busnight.jpg",
+   "wall": "lastsunset/shelter.jpg",
+   "file": "lastsunset/file.svg",
+   "plan": "lastsunset/plan.svg",
+   "camera": "lastsunset/photoroom.jpg",
+   "central": "lastsunset/central.jpg",
+   "nameplate": "lastsunset/nameplate.svg",
+   "terminal_s": "lastsunset/terminal.jpg",
+   "bus_s": "lastsunset/bus.jpg",
+   "village_s": "lastsunset/village.jpg",
+   "central_s": "lastsunset/central.jpg"
+  },
+  "audio": {
+   "bgm1": {
+    "file": "lastsunset/bgm1.mp3",
+    "title": "secretgreensteps"
+   },
+   "bgm2": {
+    "file": "lastsunset/bgm2.mp3",
+    "xfade": 0.005,
+    "title": "Mission Impossible"
+   },
+   "bgm3": {
+    "file": "lastsunset/bgm3.mp3",
+    "xfade": 0.005,
+    "title": "Creepy Ambiance 2"
+   },
+   "bgm4": {
+    "file": "lastsunset/bgm4.mp3",
+    "tail": 9,
+    "xfade": 3,
+    "title": "Good Night"
+   },
+   "bgm5": {
+    "file": "lastsunset/bgm5.mp3",
+    "title": "Reality"
+   },
+   "bgm6": {
+    "file": "lastsunset/bgm6.mp3",
+    "tail": 5,
+    "xfade": 3,
+    "title": "nail-biter"
+   },
+   "bgm7": {
+    "file": "lastsunset/bgm7.mp3",
+    "title": "Kadenz"
+   },
+   "bgm8": {
+    "file": "lastsunset/bgm8.mp3",
+    "title": "Triste"
+   },
+   "bgm9": {
+    "file": "lastsunset/bgm9.mp3",
+    "tail": 3,
+    "xfade": 3,
+    "title": "Water Copy"
+   },
+   "bgm10": {
+    "file": "lastsunset/bgm10.mp3",
+    "tail": 5,
+    "xfade": 3,
+    "title": "offwhite"
+   }
+  }
+ }
+}
