@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%23c9ab76%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2611291507">
-<link rel="stylesheet" href="site.css?v=2611291507">
+<link rel="stylesheet" href="style.css?v=2612011258">
+<link rel="stylesheet" href="site.css?v=2612011258">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><img id="bgimg" alt=""></div>
@@ -66,14 +66,18 @@
       <p class="nowsit" id="nowsit" hidden></p>
     </div>
     <div class="right">
-      <button class="bgm" id="bgm" type="button" title="배경음 켜기/끄기"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="bgmn"></span></button>
+      <button class="bgm" id="bgm" type="button" title="소리 · 볼륨"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="bgmn"></span></button>
+      <div class="volp" id="volp" hidden><button class="btn sm" id="volon" type="button">소리 끄기</button>
+        <label><span>배경 <small>음악 · 환경음</small></span><input type="range" id="volbg" min="0" max="100" step="5"><b id="volbgn"></b></label>
+        <label><span>효과음</span><input type="range" id="volfx" min="0" max="100" step="5"><b id="volfxn"></b></label>
+        <p>대본에서 정한 볼륨을 100%로 두고 줄이는 비율이에요. 이 기기에만 저장돼요.</p></div>
       <span class="conn" id="conn"><i></i><span id="connn">1/2</span></span>
       <button class="gear" id="gear" aria-label="메뉴" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="gm" id="gm" hidden>
       <button data-g="rooms">← 내 방 목록</button>
       <button data-g="arch">플레이 기록</button>
-      <button data-g="snd" id="sndbtn">배경음 끄기</button>
+      <button data-g="snd" id="sndbtn">소리 · 볼륨</button>
       <button data-g="logout">로그아웃</button>
     </div>
   </header>
@@ -96,6 +100,7 @@
   <div id="logwrap"><main class="log" id="log" aria-live="polite"></main></div>
 
   <div class="dock" id="dock">
+    <div class="lyr" id="lyr" hidden aria-live="polite"></div>
     <div class="mode" id="modebar"><span class="chip" id="mchip">자유 역극</span><span class="minfo" id="minfo"></span><button class="btn sm" id="mbtn" hidden></button><span class="typ" id="typ1" hidden></span></div>
     <div class="cuebar" id="cuebar" hidden></div>
     <div class="actc" id="act" hidden></div>
@@ -137,6 +142,6 @@
 <div class="summ" id="summ" hidden role="dialog" aria-modal="true" aria-label="결산"><div class="scard" id="scard"></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=2611291507"></script>
+<script type="module" src="app.js?v=2612011258"></script>
 </body>
 </html>

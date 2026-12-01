@@ -988,3 +988,33 @@ body.reading.showhid .hidrec>*:not(.hband){margin-left:12px;margin-right:12px}
 @media(max-width:600px){#whisp{top:58%}}
 .hidrec .ifoot{display:none}
 .hidrec .inv.p{border-color:var(--line)}
+.tsb a.btn{color:inherit;text-decoration:none}
+/* 배경음 버튼의 볼륨 창 */
+.volp{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:280px;padding:14px 16px 12px;border-radius:14px;background:#151514f5;border:1px solid #d6d3cc33;box-shadow:0 14px 40px #000a;color:#ebe9e4;text-align:left}
+.volp #volon{width:100%;margin-bottom:12px}
+.volp #volon.off{background:#ebe9e4;color:#121211}
+.volp label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px;margin:8px 0;font-size:13.5px}
+.volp label small{display:block;font-size:11px;color:#a3a19b}
+.volp input[type=range]{width:100%;accent-color:#ebe9e4}
+.volp b{font-weight:500;font-size:12.5px;text-align:right;color:#d6d3cc}
+.volp p{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:#8f8c86}
+[data-th=light] .volp{background:#f4f2edf7;color:#1b1a18;border-color:#1b1a1822}
+[data-th=light] .volp input[type=range]{accent-color:#1b1a18}
+[data-th=light] .volp b{color:#3a3934}
+.tbar .right{position:relative}
+.volp{white-space:normal}
+.tbar .right:has(.volp:not([hidden])){z-index:30}
+/* 노래 자막 띠: 입력창 바로 위 (dock 안이라 로그를 가리지 않는다) */
+.lyr{margin:0 auto 10px;max-width:640px;padding:9px 20px;border-radius:99px;background:#0b0b0bcc;border:1px solid #d6d3cc26;color:#ebe9e4;font:italic 16px/1.55 "Noto Serif KR",serif;text-align:center;word-break:keep-all;opacity:0;transform:translateY(4px);transition:opacity .6s,transform .6s;pointer-events:none}
+.lyr::before{content:"♪ ";font-style:normal;opacity:.6}
+.lyr.on{opacity:1;transform:none}
+[data-th=light] .lyr{background:#f4f2edde;color:#1b1a18;border-color:#1b1a181f}
+@media(max-width:600px){.lyr{font-size:14.5px;padding:7px 14px;margin-bottom:8px}}
+/* 노래 카드 (로그) */
+.songc{margin:16px auto;max-width:560px;padding:14px 18px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.songc .sh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.songc .nt{font-size:16px;opacity:.7}
+.songc small{font-size:12px;letter-spacing:.1em;color:var(--dim)}
+.songc .stt{font:600 15px "Noto Serif KR",serif}
+.songc .ly p{margin:2px 0;font:italic 14.5px/1.7 "Noto Serif KR",serif;color:var(--sys);animation:gin .6s ease both}
+.songc .ly:empty{display:none}
