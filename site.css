@@ -42,3 +42,14 @@ body.lobby .site-title{font-family:"Noto Sans KR",system-ui,sans-serif;font-weig
 #v-game[hidden],.page[hidden]{display:none!important}
 @media(max-width:600px){.rcard{grid-template-columns:1fr}.rcard .racts{justify-content:flex-start}}
 .conn.off i{background:#8a8172;box-shadow:none}
+/* 다시 한 방 묶기 (회차) */
+.runtag{display:inline-block;vertical-align:middle;font:500 11.5px var(--ui,inherit);padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--sys);margin-left:6px}
+.runtag.live{border-color:#8fb8a8;color:#8fb8a8}
+.rcard .rtog{margin-top:8px;padding:0;border:0;background:none;color:var(--dim);font-size:13px;cursor:pointer}
+.rcard .rtog:hover{color:var(--ink)}
+.rcard .rruns{grid-column:1/-1;border-top:1px solid var(--line);margin-top:4px}
+.rcard .rrun{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--sys)}
+.rcard .rrun:last-child{border-bottom:0}
+.rcard .rrun b{color:var(--ink);font-weight:600}
+.rcard .rrun a.btn{text-decoration:none}
+.rcard .rrun .btn.p{background:var(--ink);border-color:var(--ink);color:var(--bg)}

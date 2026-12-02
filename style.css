@@ -1018,3 +1018,120 @@ body.reading.showhid .hidrec>*:not(.hband){margin-left:12px;margin-right:12px}
 .songc .stt{font:600 15px "Noto Serif KR",serif}
 .songc .ly p{margin:2px 0;font:italic 14.5px/1.7 "Noto Serif KR",serif;color:var(--sys);animation:gin .6s ease both}
 .songc .ly:empty{display:none}
+
+/* ════ 40건 반영 (흐름·소리·화면·대본) ════ */
+/* 테마 전환 시간 (4장은 6초에 걸쳐 밝아진다) */
+html.thfade *{transition-duration:var(--thdur,2.5s)!important}
+/* 대본 강조 **…** */
+b.em{font-weight:700;color:var(--ink)}
+.story b.em,.stx b.em{color:inherit;font-weight:700}
+/* 상태 변화 카드: 따로 알아보이는 색 */
+:root{--stat:#8fb8a8}:root[data-th=light]{--stat:#2f6f5f}
+.sys.k-stat{border-color:color-mix(in srgb,var(--stat) 50%,transparent)!important;background:color-mix(in srgb,var(--stat) 9%,var(--panel))!important}
+.sys.k-stat .sh{color:var(--stat)!important}
+/* 새 소식이 있는 탭: 빨간 바탕 (점은 그대로) */
+.tabs button.new{background:#ff4d4d2e!important;border-color:#ff4d4d88!important;color:var(--ink)!important;border-radius:10px}
+/* 조사 카드: 누가 조사했는지 크게 */
+.iwho{display:flex;align-items:center;gap:8px;padding:12px 16px 2px;font-size:14.5px}
+.iwho .av{width:28px;height:28px;font-size:12px}
+.iwho .av+.av{margin-left:-14px;box-shadow:0 0 0 2px var(--panel)}
+.iwho b{font-weight:700}
+.iwho.A b{color:var(--a)}.iwho.B b{color:var(--b)}
+.inv.both{border-color:#d6d3cc66}
+.inv .ihd{padding-top:6px}
+/* 조사 목록: 나에게만 공개된 곳 */
+.tbtn span{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.tbtn .onlyt{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.02em;padding:2px 9px;border-radius:99px;background:var(--priv);color:#fff}
+.tbtn.only{border-color:color-mix(in srgb,var(--priv) 70%,transparent);box-shadow:inset 3px 0 0 var(--priv)}
+/* 조사 창 + 역극 줄 */
+#invm.xp .mp{width:min(640px,100%);display:flex;flex-direction:column;padding:0;overflow:hidden;max-height:min(92vh,820px)}
+#invm.xp .mp>h2{margin:0;padding:16px 22px 0}
+#invm.xp #invbody{overflow:auto;padding:12px 22px 16px;flex:1;min-height:0}
+#invm .invrp{display:none}
+#invm.xp .invrp{display:block;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,#000);padding:10px 16px 12px}
+.invrpl .ln{margin:0 0 4px;font-size:14px;line-height:1.55;animation:gin .5s ease both;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.invrpl .ln b{margin-right:7px;font-weight:700}
+.invrpl .ln.none{color:var(--dim);font-size:13px}
+.invrpf{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+.invrpf textarea{flex:1;resize:none;min-height:42px;max-height:120px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:15px/1.5 var(--rpfont)}
+.invrpf .btn{min-height:42px}
+@media(max-width:600px){#invm.xp{padding:0}#invm.xp .mp{width:100%;height:100%;max-height:none;border-radius:0;border:0}}
+/* 선택지: 고르면 어떻게 되는지 한 줄 */
+.opts .oc{display:block;font-style:normal;font-size:12.5px;line-height:1.5;color:var(--ink);opacity:.85;margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
+/* 예고 띠: 천천히 떠오른다 */
+.cuebar.fin{animation:cuefin 1.4s ease both}
+@keyframes cuefin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 진행도: 막간은 ◇ */
+.prog .pb span.itl{font-size:10px;opacity:.75}
+/* 동시 행동 공개·마지막 한 마디: 천천히 사라진다 */
+.cstage.slow{transition:opacity 1.8s ease}
+.estage.slow{transition:opacity 2.5s ease}
+.subt2{transition:opacity 1.8s ease}
+.lw2.rv.pair{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start;width:min(980px,100%)}
+.lw2.rv.pair .subt2 p{font-size:clamp(19px,2.2vw,25px)}
+.swords.pair{grid-template-columns:1fr 1fr;gap:20px}
+.swords.pair .qs+.qs{border-left:1px solid var(--line);padding-left:16px}
+.reveal.lwrec .cards{grid-template-columns:1fr 1fr}
+@media(max-width:600px){.lw2.rv.pair{gap:22px}.lw2.rv.pair .subt2 p{font-size:17px}.swords.pair .qs p{font-size:16px}}
+/* 밝은 테마: 주 버튼 글자색 */
+[data-th=light] .btn.p{background:#3b3a36;border-color:#3b3a36;color:#fbfbf9}
+[data-th=light] .btn.sm{border-color:#55534e;color:#3b3a36}
+[data-th=light] .cuebtn.go{color:#5a3f12}
+[data-th=light] .secm .btn.p{background:#ebe9e4;color:#121211}
+/* 결산: 지금 테마 그대로 */
+[data-th=light] .summ{background:#f3f2ef;color-scheme:light;--ink:#262523;--dim:#6f6d67;--sys:#55534e;--line:#55534e33;--panel:#fbfbf9e6;--panel2:#ebeae6;--accent:#3b3a36;--a:#4a6680;--b:#9a5a3b}
+[data-th=light] .summ .shead{background:#fbfbf9;color:var(--dim)}
+[data-th=light] .summ .btn{border-color:#55534e66;color:var(--ink)}
+[data-th=light] .summ .btn.p{background:#3b3a36;border-color:#3b3a36;color:#fbfbf9}
+[data-th=light] .summ .shid2{background:#fbfbf9;color:#3b3a36;border-color:#55534e66}
+[data-th=light] .summ .sban .stt{color:#ebe9e4}
+[data-th=light] .summ .sends li.on{border-color:#55534e99}
+/* 제목 화면(기록 보기): 어떤 테마에서도 같은 어두운 색 */
+#ts{color-scheme:dark;--ink:#ebe9e4;--dim:#a3a19b;--sys:#bdbbb5;--line:#d6d3cc40;--accent:#d6d3cc;--panel:#121211;color:var(--ink)}
+#ts .btn{border-color:#d6d3cc59;color:#ebe9e4;background:#0f0f0ecc}
+#ts .btn.p{background:#ebe9e4;border-color:#ebe9e4;color:#121211}
+#ts>img{opacity:.5}
+/* 설명 말풍선 */
+#tip{position:fixed;z-index:60;max-width:280px;padding:8px 11px;border-radius:9px;background:#0d0d0cf2;color:#ebe9e4;border:1px solid #d6d3cc40;font-size:13px;line-height:1.55;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px #0009}
+[data-th=light] #tip{background:#262523f2;color:#fbfbf9}
+.itb{cursor:pointer}
+/* 챕터 골라 다시 하기 */
+.rpl{display:grid;gap:8px;margin:14px 0 4px;max-height:52vh;overflow:auto}
+.rpi{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.rpi b{font-weight:600;font-size:14.5px}.rpi span{font-size:12.5px;color:var(--dim);white-space:nowrap}
+.rpi:hover:not(:disabled){border-color:var(--accent)}
+.rpi:disabled{opacity:.55;cursor:default}
+/* 노래 자막 띠: 노래 동안 자리를 지킨다 */
+.lyr{min-height:2.6em}
+#cfm{z-index:14}
+.tsb a.btn{display:grid;place-items:center}
+
+/* 단서 목록: 키워드 — 내용 (왼쪽 패널 안) */
+.clul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.clul .clu{display:block;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 70%,transparent);cursor:default;line-height:1.5}
+.clul .clu b{display:block;font-size:13.5px;font-weight:700;color:var(--ink)}
+.clul .clu>span:not(.ptag){display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--dim)}
+.clul .clu:hover,.clul .clu:focus{border-color:var(--accent);outline:none}
+.clul .clu.p{border-color:color-mix(in srgb,var(--priv) 55%,transparent)}
+.clul .clu.w b{color:var(--sys)}
+/* 단서 말풍선: 넓게, 가운데 로그 위를 가로질러 */
+#tip.rich{background:#0d0d0c;max-width:min(440px,calc(100vw - 16px));padding:14px 16px;white-space:normal;font-size:13.5px;line-height:1.65}
+#tip.rich .tk{font-weight:700;font-size:15px;color:#f0c98a;margin-bottom:4px}
+#tip.rich p{margin:0 0 8px}
+#tip.rich .ts{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #d6d3cc33;font-size:12px;color:#a3a19b}
+#tip.rich .ts svg{width:13px;height:13px}
+#tip.rich .tt{margin-top:6px;color:#d6d3cc;font-size:13px}
+#tip.rich .tp{margin-top:8px;display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--priv);color:#fff}
+@media(hover:none){#tip.rich{pointer-events:auto}}
+#tip.rich{max-height:80vh;overflow:hidden}
+
+/* 결산 마지막 한 마디: 정해 준 줄 그대로 (임의 줄바꿈 없이) */
+.swords .qs p .ln1{white-space:nowrap;display:block}
+.swords.pair .qs{display:flex;flex-direction:column}
+.swords.pair .qs p{flex:1;display:flex;flex-direction:column;justify-content:center}   /* 대사는 위아래 가운데, 이름은 같은 높이 */
+.swords.pair .qs .by{margin-top:10px}
+@media(max-width:600px){.swords.pair{padding:18px 12px;gap:12px}.swords.pair .qs+.qs{padding-left:12px}}
+/* 다시 하기 알림(원래 방) · 회차 표시 */
+.replayc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border:1px solid #f0c98a66;border-radius:12px;background:color-mix(in srgb,#f0c98a 6%,var(--panel));font-size:14px}
+.replayc svg{width:15px;height:15px;vertical-align:-2px;margin-right:6px;color:#f0c98a}
+.runtag{display:inline-block;vertical-align:middle;font:500 11.5px var(--ui,inherit);padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--sys);margin-left:6px}
