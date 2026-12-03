@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%23c9ab76%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2612020957">
-<link rel="stylesheet" href="site.css?v=2612020957">
+<link rel="stylesheet" href="style.css?v=2612031316">
+<link rel="stylesheet" href="site.css?v=2612031316">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><img id="bgimg" alt=""></div>
@@ -25,6 +25,23 @@
       <label id="a-nick-w" hidden>닉네임 <small>상대에게 보이는 오너 이름</small><input type="text" id="a-nick" maxlength="20"></label>
       <button class="btn p wide" id="a-go" type="submit">로그인</button>
       <p class="fmsg" id="a-msg"></p>
+      <button class="alink" id="a-forgot" type="button">비밀번호를 잊었어요</button>
+    </form>
+    <!-- 비밀번호 찾기: 복구 메일 보내기 -->
+    <form id="forgotform" class="fm" hidden>
+      <p class="fhelp">가입한 이메일을 적으면 비밀번호를 새로 정하는 링크를 보내 드립니다.</p>
+      <label>이메일<input type="email" id="f-email" autocomplete="email" required></label>
+      <button class="btn p wide" id="f-go" type="submit">복구 메일 보내기</button>
+      <p class="fmsg" id="f-msg"></p>
+      <button class="alink" id="f-back" type="button">← 로그인으로 돌아가기</button>
+    </form>
+    <!-- 메일 링크로 들어왔을 때: 새 비밀번호 정하기 -->
+    <form id="resetform" class="fm" hidden>
+      <p class="fhelp" id="n-who">새 비밀번호를 정해 주세요.</p>
+      <label>새 비밀번호 <small>6자 이상</small><input type="password" id="n-pw" autocomplete="new-password" minlength="6" required></label>
+      <label>한 번 더<input type="password" id="n-pw2" autocomplete="new-password" minlength="6" required></label>
+      <button class="btn p wide" id="n-go" type="submit">저장하기</button>
+      <p class="fmsg" id="n-msg"></p>
     </form>
   </div>
 </section>
@@ -142,6 +159,6 @@
 <div class="summ" id="summ" hidden role="dialog" aria-modal="true" aria-label="결산"><div class="scard" id="scard"></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=2612020957"></script>
+<script type="module" src="app.js?v=2612031316"></script>
 </body>
 </html>

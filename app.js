@@ -10,6 +10,11 @@ const CFG = {
   site: 'https://rsskyyr.github.io/rsskyyr/',
 };
 const sb = createClient(CFG.url, CFG.key);
+/* 비밀번호 복구 메일의 링크로 들어왔는지 (supabase-js 가 주소의 토큰을 읽고 지우기 전에 확인해 둔다) */
+const URL0 = location.hash + '&' + location.search.slice(1);
+let recovering = /(^|[#&?])type=recovery(&|$)/.test(URL0);
+let linkErr = /(^|[#&?])error_code=([^&]+)/.exec(URL0)?.[2] || /(^|[#&?])error=([^&]+)/.exec(URL0)?.[2] || null;
+const isAuthHash = (h) => /(access_token|refresh_token|error_code|error|type)=/.test(h);
 
 /* ── 공용 도우미 ── */
 const $ = (id) => document.getElementById(id);
@@ -26,14 +31,18 @@ let skew = 0;                                   // 서버 시각 - 내 기기 �
 const snow = () => Date.now() + skew;
 function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false; clearTimeout(toast.t); toast.t = later(() => (t.hidden = true), 3800); }
 const ERR = {
-  login_required: '로그인이 필요합니다.', not_member: '이 방의 참가자가 아닙니다.', locked: '지금은 역극을 쓸 수 없습니다.', room_full: '이미 두 사람이 모두 참가한 방입니다.',
+  login_required: '로그인이 필요합니다.', admin_only: '관리자만 할 수 있습니다.', not_member: '이 방의 참가자가 아닙니다.', locked: '지금은 역극을 쓸 수 없습니다.', room_full: '이미 두 사람이 모두 참가한 방입니다.',
   invite_not_found: '초대 코드를 찾을 수 없습니다.', share_undecided: '공개 여부를 먼저 정해 주세요.', already_sealed: '이미 선언을 봉인했습니다.',
   not_talker: '이 대화는 상대가 맡았습니다.', busy_try_again: '잠시 후 다시 시도해 주세요.', waiting_partner: '상대가 아직 들어오지 않았습니다.',
   'Invalid login credentials': '이메일 또는 비밀번호가 맞지 않습니다.', 'Email not confirmed': '이메일 인증을 먼저 완료해 주세요. 받은 편지함을 확인해 주세요.',
   'User already registered': '이미 가입된 이메일입니다. 로그인해 주세요.',
+  'New password should be different from the old password.': '지금 쓰던 비밀번호와 다른 비밀번호를 정해 주세요.',
+  'Password should be at least 6 characters.': '비밀번호는 6자 이상이어야 합니다.',
+  'Auth session missing!': '복구 링크가 만료되었습니다. 비밀번호 찾기를 다시 해 주세요.',
 };
+const ERR_RX = [[/only request this after (\d+) seconds?/i, (m) => `보안을 위해 ${m[1]}초 뒤에 다시 시도해 주세요.`], [/rate limit/i, () => '메일을 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요.']];
 ERR.no_resume = ''; ERR.not_ended = '끝난 이야기에서만 다시 할 수 있습니다.'; ERR.no_snapshot = '이 챕터의 저장본이 없습니다.';
-const errMsg = (e) => ERR[e] || ERR[String(e).replace(/^.*?: /, '')] || ('문제가 생겼습니다: ' + e);
+const errMsg = (e) => { if (ERR[e] || ERR[String(e).replace(/^.*?: /, '')]) return ERR[e] || ERR[String(e).replace(/^.*?: /, '')]; for (const [rx, f] of ERR_RX) { const m = rx.exec(String(e)); if (m) return f(m); } return '문제가 생겼습니다: ' + e; };
 
 /* ── 그림, 장면, 소리 (시안과 동일) ── */
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -221,6 +230,7 @@ async function loadProfile() {
 }
 sb.auth.onAuthStateChange((ev, session) => {
   const was = me?.id; me = session?.user || null;
+  if (ev === 'PASSWORD_RECOVERY') { recovering = true; route(); return; }
   if (me?.id !== was) { profile = null; route(); }
 });
 
@@ -228,8 +238,10 @@ sb.auth.onAuthStateChange((ev, session) => {
 function show(id) { for (const v of ['v-auth', 'v-rooms', 'v-join', 'v-game']) $(v).hidden = v !== id; document.body.classList.toggle('lobby', id !== 'v-game'); }
 let pendingHash = null;
 async function route() {
-  const h = location.hash.replace(/^#\/?/, '');
-  if (!me) { if (h && !h.startsWith('auth')) pendingHash = '#/' + h; leaveGame(); show('v-auth'); setTheme('dark'); return; }
+  let h = location.hash.replace(/^#\/?/, '');
+  if (isAuthHash(h)) { h = h.split(/[#&]/)[0]; if (isAuthHash(h)) h = ''; history.replaceState(null, '', location.pathname + (h ? '#/' + h : '')); }   // 메일 링크의 토큰 부분은 주소에서 지운다
+  if (me && recovering) { leaveGame(); show('v-auth'); setTheme('dark'); authPane('reset'); return; }
+  if (!me) { if (h && !h.startsWith('auth')) pendingHash = '#/' + h; leaveGame(); show('v-auth'); setTheme('dark'); if (recovering) { recovering = false; linkErr = null; authPane('forgot', '복구 링크가 만료되었거나 이미 사용되었습니다. 메일을 다시 받아 주세요.', true); } else if (linkErr) { linkErr = null; authPane('login', '메일 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 복구 링크였다면 [비밀번호를 잊었어요]로 다시 받아 주세요.', true); } return; }
   if (!profile) await loadProfile();
   if (pendingHash) { const p = pendingHash; pendingHash = null; if (location.hash !== p) { location.hash = p; return; } }
   const [a, b] = h.split('/');
@@ -244,7 +256,7 @@ let authMode = 'login';
 document.querySelector('#v-auth .seg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-am]'); if (!b) return; authMode = b.dataset.am;
   document.querySelectorAll('#v-auth .seg button').forEach((x) => x.setAttribute('aria-selected', x === b));
-  $('a-nick-w').hidden = authMode !== 'signup'; $('a-go').textContent = authMode === 'signup' ? '가입하기' : '로그인';
+  $('a-nick-w').hidden = authMode !== 'signup'; $('a-forgot').hidden = authMode === 'signup'; $('a-go').textContent = authMode === 'signup' ? '가입하기' : '로그인';
   $('a-pw').autocomplete = authMode === 'signup' ? 'new-password' : 'current-password'; $('a-msg').textContent = '';
 });
 $('authform').addEventListener('submit', async (e) => {
@@ -262,7 +274,35 @@ $('authform').addEventListener('submit', async (e) => {
     msg.textContent = '';
   }
 });
-async function logout() { leaveGame(); await sb.auth.signOut(); location.hash = ''; }
+/* ── 비밀번호 찾기 ──
+   로그인 화면 [비밀번호를 잊었어요] → 이메일 → 복구 메일 → 메일 링크로 사이트가 열리면(PASSWORD_RECOVERY) 새 비밀번호 창 → 저장 후 내 방 목록 */
+function authPane(which, note, isErr) {
+  $('authform').hidden = which !== 'login'; $('forgotform').hidden = which !== 'forgot'; $('resetform').hidden = which !== 'reset';
+  document.querySelector('#v-auth .seg').hidden = which !== 'login';
+  if (which === 'forgot') { $('f-email').value = $('f-email').value || $('a-email').value.trim(); const m = $('f-msg'); m.className = 'fmsg' + (isErr ? ' err' : ''); m.textContent = note || ''; $('f-go').disabled = false; }
+  if (which === 'reset') { $('n-pw').value = ''; $('n-pw2').value = ''; $('n-msg').textContent = ''; $('n-go').disabled = false; $('n-who').textContent = me?.email ? `${me.email} 계정의 새 비밀번호를 정해 주세요.` : '새 비밀번호를 정해 주세요.'; }
+  if (which === 'login') { const m = $('a-msg'); m.className = 'fmsg' + (isErr ? ' err' : ''); m.textContent = note || ''; }
+}
+$('a-forgot').addEventListener('click', () => authPane('forgot'));
+$('f-back').addEventListener('click', () => authPane('login'));
+$('forgotform').addEventListener('submit', async (e) => {
+  e.preventDefault(); const msg = $('f-msg'), email = $('f-email').value.trim(); msg.className = 'fmsg'; msg.textContent = '잠시만요…'; $('f-go').disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: CFG.site });
+  $('f-go').disabled = false;
+  if (error) { msg.className = 'fmsg err'; msg.textContent = errMsg(error.message); return; }
+  msg.textContent = `${email} 로 비밀번호 재설정 메일을 보냈습니다. 가입된 이메일이면 곧 도착합니다. 메일의 링크를 누르면 새 비밀번호를 정할 수 있습니다. (메일이 안 보이면 스팸함도 확인해 주세요.)`;
+});
+$('resetform').addEventListener('submit', async (e) => {
+  e.preventDefault(); const msg = $('n-msg'), pw = $('n-pw').value, pw2 = $('n-pw2').value; msg.className = 'fmsg';
+  if (pw !== pw2) { msg.className = 'fmsg err'; msg.textContent = '두 비밀번호가 서로 다릅니다.'; return; }
+  msg.textContent = '저장하는 중…'; $('n-go').disabled = true;
+  const { error } = await sb.auth.updateUser({ password: pw });
+  $('n-go').disabled = false;
+  if (error) { msg.className = 'fmsg err'; msg.textContent = errMsg(error.message); return; }
+  recovering = false; authPane('login'); toast('새 비밀번호를 저장했습니다.'); location.hash = ''; route();
+});
+
+async function logout() { leaveGame(); recovering = false; await sb.auth.signOut(); document.querySelector('#v-auth [data-am=login]').click(); authPane('login'); location.hash = ''; }
 $('r-logout').addEventListener('click', logout);
 
 /* ============================================================
@@ -280,12 +320,12 @@ const openGroups = new Set();
 function drawRooms() {
   const q = $('r-q').value.trim().toLowerCase();
   const hit = (r) => !q || [r.partner_nickname, r.partner_char, r.my_char, r.scenario_title].some((x) => String(x || '').toLowerCase().includes(q));
-  const who = (r) => (r.partner_nickname ? `with ${esc(r.partner_nickname)} · ${esc(r.my_char)} & ${esc(r.partner_char)}` : `${esc(r.my_char)}`);
+  const who = (r) => (r.auto ? `${esc(r.my_char)} & ${esc(r.partner_char)} · 관리자 혼자` : r.partner_nickname ? `with ${esc(r.partner_nickname)} · ${esc(r.my_char)} & ${esc(r.partner_char)}` : `${esc(r.my_char)}`);
   const stOf = (r) => (r.status === 'waiting' ? '상대를 기다리는 중' : r.status === 'ready' ? '시작 전' : r.status === 'ended' ? `엔딩 · <b>${esc(r.ending_name || '')}</b>` : `<b>${esc(r.chapter || '진행 중')}</b>`);
   const del = (r) => (profile?.is_admin ? `<button class="btn del" data-del="${r.room_id}" data-t="${esc(r.scenario_title)}">삭제</button>` : '');
   const card = (r) => {
     const link = r.invite_code ? `${CFG.site}#/join/${r.invite_code}` : '';
-    return `<div class="rcard"><div><h3>${esc(r.scenario_title)}</h3><div class="rmeta">${who(r)}</div><div class="rmeta">${stOf(r)} · ${new Date(r.updated_at).toLocaleDateString('ko-KR')}</div></div>
+    return `<div class="rcard"><div><h3>${esc(r.scenario_title)}${r.auto ? ' <span class="runtag test">테스트</span>' : ''}</h3><div class="rmeta">${who(r)}</div><div class="rmeta">${stOf(r)} · ${new Date(r.updated_at).toLocaleDateString('ko-KR')}</div></div>
       <div class="racts"><a class="btn p" href="#/room/${r.room_id}">${r.status === 'ended' ? '기록 보기' : '들어가기'}</a>${del(r)}</div>
       ${link ? `<div class="inv-link">초대 링크<code>${esc(link)}</code><button class="btn sm" data-copy="${esc(link)}">복사</button></div>` : ''}</div>`;
   };
@@ -295,7 +335,7 @@ function drawRooms() {
     const got = new Set(rs.filter((r) => r.status === 'ended' && r.ending_name).map((r) => r.ending_name)).size, tot = Math.max(0, ...rs.map((r) => r.ending_total || 0));
     const tag = head.status === 'ended' ? `${head.run || 1}회차 · 엔딩` : `${head.run || 1}회차 진행 중`;
     const row = (r) => `<div class="rrun"><span><b>${r.run || 1}회차</b> · ${r.status === 'ended' ? `엔딩 「${esc(r.ending_name || '')}」` : `${esc(r.chapter || '')} · 진행 중`}</span><span class="racts"><a class="btn sm${r.status === 'ended' ? '' : ' p'}" href="#/room/${r.room_id}">${r.status === 'ended' ? '기록 보기' : '들어가기'}</a>${del(r)}</span></div>`;
-    return `<div class="rcard rgroup"><div><h3>${esc(head.scenario_title)} <span class="runtag${head.status === 'ended' ? '' : ' live'}">${tag}</span></h3><div class="rmeta">${who(head)}</div>
+    return `<div class="rcard rgroup"><div><h3>${esc(head.scenario_title)}${head.auto ? ' <span class="runtag test">테스트</span>' : ''} <span class="runtag${head.status === 'ended' ? '' : ' live'}">${tag}</span></h3><div class="rmeta">${who(head)}</div>
         <div class="rmeta">${stOf(head)} · ${new Date(head.updated_at).toLocaleDateString('ko-KR')}</div>
         <button class="rtog" data-grp="${esc(key)}" aria-expanded="${open}">지난 회차 ${rs.length - 1}개${tot ? ` · 모은 엔딩 ${got} / ${tot}` : ''} <span aria-hidden="true">${open ? '▴' : '▾'}</span></button></div>
       <div class="racts"><a class="btn p" href="#/room/${head.room_id}">${head.status === 'ended' ? '기록 보기' : '들어가기'}</a></div>
@@ -331,11 +371,19 @@ $('r-new').addEventListener('click', async () => {
   $('cfmb').innerHTML = `<h2>새 방 만들기</h2><form class="fm" id="nr"><label>시나리오<select id="nr-s">${cat.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select></label>
     <p class="muted" id="nr-sum" style="margin:-6px 0 0">${esc(cat[0].summary)}</p>
     <label>이 방에서 쓸 캐릭터 이름<input id="nr-c" maxlength="20" required></label>
+    ${profile?.is_admin ? `<label class="nrauto"><input type="checkbox" id="nr-auto"><span><b>자동 진행 (테스트)</b><small>관리자 혼자 두 자리를 맡고, 게임이 알아서 진행돼요. 채팅은 흐름 확인용 임시 문장이에요.</small></span></label>
+    <label id="nr-bl" hidden>두 번째 자리 이름<input id="nr-b" maxlength="20"></label>` : ''}
     <div class="mrow"><button class="btn" type="button" data-cf="no">취소</button><button class="btn p" type="submit">만들기</button></div></form>`;
   $('cfm').hidden = false; $('cfm').onclick = (e) => { if (e.target.closest('[data-cf=no]') || e.target === $('cfm')) $('cfm').hidden = true; };
+  if ($('nr-auto')) $('nr-auto').onchange = () => { const on = $('nr-auto').checked; $('nr-bl').hidden = !on; $('nr-b').required = on; if (on && !$('nr-b').value) $('nr-b').value = '상대'; };
   $('nr-s').onchange = () => { $('nr-sum').textContent = cat.find((c) => c.id === $('nr-s').value)?.summary || ''; };
   $('nr').onsubmit = async (e) => {
     e.preventDefault();
+    if ($('nr-auto')?.checked) {
+      const { data: rid, error: ae } = await sb.rpc('create_auto_room', { p_scenario: $('nr-s').value, p_name_a: $('nr-c').value.trim(), p_name_b: $('nr-b').value.trim() });
+      if (ae) { toast(errMsg(ae.message), 1); return; }
+      $('cfm').hidden = true; location.hash = '#/room/' + rid; return;
+    }
     const { data, error } = await sb.rpc('create_room', { p_scenario: $('nr-s').value, p_char_name: $('nr-c').value.trim() });
     if (error) { toast(errMsg(error.message), 1); return; }
     $('cfm').hidden = true; const r = data[0];
@@ -371,7 +419,7 @@ async function joinView(code) {
 /* ============================================================
    게임 화면
    ============================================================ */
-const R = { id: null, room: null, members: {}, seat: null, pub: {}, players: { A: {}, B: {} }, priv: {}, events: [], shown: new Map(), ch: null, timers: [] };
+const R = { id: null, room: null, members: {}, seat: null, auto: false, privs: {}, pub: {}, players: { A: {}, B: {} }, priv: {}, events: [], shown: new Map(), ch: null, timers: [] };
 const S = () => R.room?.public_state || {};
 const P = (w) => ({ id: w, name: R.members[w]?.char_name || (w === 'A' ? 'A' : 'B'), img: R.members[w]?.char_img || null });
 const other = () => (R.seat === 'A' ? 'B' : 'A');
@@ -412,8 +460,8 @@ const sents = (p) => String(p).match(/[^.?!…]+[.?!…]+["”’]?\s*|[^.?!…]
 /* 문장 단위로 나눠도 **강조**가 문장을 넘어가면 각 문장에서 닫고 다시 연다 */
 const sentsB = (p) => { let on = false; return sents(p).map((x) => { let y = (on ? '**' : '') + x; if (((x.match(/\*\*/g) || []).length) % 2) on = !on; if (on) y += '**'; return y; }); };
 
-async function act(type, extra = {}, quiet) {
-  const { data, error } = await sb.functions.invoke('game', { body: { room: R.id, action: { type, ...extra } } });
+async function act(type, extra = {}, quiet, seat) {
+  const { data, error } = await sb.functions.invoke('game', { body: { room: R.id, action: { type, ...extra }, ...(R.auto ? { seat: seat || R.seat } : {}) } });
   if (error) { let code = error.message; try { code = (await error.context.json()).error || code; } catch (_) { /* 응답 해석 실패 */ } if (!quiet) toast(errMsg(code), 1); return null; }
   if (data?.error) { if (!quiet) toast(errMsg(data.error), 1); return null; }
   return data;
@@ -421,6 +469,7 @@ async function act(type, extra = {}, quiet) {
 
 function leaveGame() {
   if (R.ch) { sb.removeChannel(R.ch); R.ch = null; } R.pres = undefined; R.wasLk = undefined; R.mvRound = undefined;
+  clearTimeout(R.autoT); if ($('autobar')) $('autobar').hidden = true;
   R.timers.forEach(clearTimeout); R.timers = []; R.id = null; R.room = null; endOff(); $('summ').hidden = true; R.cineTok = (R.cineTok || 0) + 1; $('cine').hidden = true; $('cine').className = ''; document.body.classList.remove('cine');
   $('ts').hidden = true; $('readbar').hidden = true; $('lyr').hidden = true; $('lyr').classList.remove('on'); document.body.classList.remove('lyr-on'); document.body.classList.remove('reading', 'scrolled', 'hidetop');
   if (AU.ctx) auScene([]);
@@ -428,10 +477,11 @@ function leaveGame() {
 
 async function enterGame(id) {
   if (R.id === id) return;
-  leaveGame(); R.id = id; R.auInit = false; R.events = []; R.shown = new Map(); $('log').innerHTML = ''; R.prev = null; R.nowsit = null; R.newTabs = {}; $('nowsit').hidden = true;
+  leaveGame(); R.id = id; R.seat = null; R.auto = false; R.autoPause = false; R.autoMv = {}; R.auInit = false; R.events = []; R.shown = new Map(); $('log').innerHTML = ''; R.prev = null; R.nowsit = null; R.newTabs = {}; $('nowsit').hidden = true;
   try { R.seen = JSON.parse(localStorage.getItem('seen:' + id) || 'null'); } catch (_) { R.seen = null; }
   const ok = await loadAll(true); if (!ok) return;
   subscribe();
+  if (R.auto) autoKick();
   titleScreen();
   if (S().resume && R.room?.status === 'playing') act('resume', {}, true).then(() => { if (R.id === id) loadAll(false); });   // '챕터 골라 다시 하기'로 만든 방: 저장된 챕터부터 시작 (상대가 먼저 보냈으면 조용히 넘어감)
 }
@@ -448,9 +498,12 @@ async function loadAll(first) {
   if (room.error) { if (!first) return false; leaveGame(); show('v-join'); setTheme('dark'); $('j-card').innerHTML = `<h1 class="site-title sm">들어갈 수 없는 방입니다</h1><p class="sit">이 방의 참가자가 아닙니다. 초대받았다면 상대에게 받은 <b>초대 링크</b>로 들어와 주세요.<br><small class="muted">초대 링크는 주소 끝이 <code>/join/</code>으로 끝납니다.</small></p><a class="btn" href="#/">내 방 목록으로</a>`; return false; }
   R.room = room.data; R.members = {}; for (const m of mem.data || []) R.members[m.seat] = m;
   if (!R.room.scenario_title) { try { const c = await sb.from('scenario_catalog').select('id,title').eq('id', R.room.scenario_id); R.room.scenario_title = (c.data || [])[0]?.title || ''; } catch (_) {} }   // 시작 전 제목 화면에도 시나리오 이름을
-  R.seat = Object.keys(R.members).find((s) => R.members[s].user_id === me.id);
+  const mine = Object.keys(R.members).filter((s) => R.members[s].user_id === me.id).sort();
+  R.auto = mine.length > 1;                                    // 자동 진행(테스트) 방: 관리자 한 계정이 두 자리를 모두 맡는다
+  if (!(R.auto && mine.includes(R.seat))) R.seat = mine[0];
   for (const p of pubs.data || []) R.players[p.seat] = p.data || {};
-  R.priv = (priv.data || [])[0]?.data || {};
+  R.privs = {}; for (const p of priv.data || []) R.privs[p.seat] = p.data || {};
+  R.priv = R.privs[R.seat] || {};
   if (first) R.events = evs.data || [];
   else for (const e of evs.data || []) upsertEvent(e, true);
   if (first) { $('log').innerHTML = ''; R.events.forEach((e) => place(e, true)); }
@@ -467,10 +520,10 @@ function subscribe() {
   })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${id}` }, (p) => { R.room = { ...R.room, ...p.new }; drawAll(); if (!$('ts').hidden) titleScreen(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'player_public', filter: `room_id=eq.${id}` }, (p) => { R.players[p.new.seat] = p.new.data || {}; renderParty(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'player_private', filter: `room_id=eq.${id}` }, (p) => { if (p.new.user_id === me.id) { R.priv = p.new.data || {}; renderParty(); counts(); if (open) refreshSheet(); } })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'player_private', filter: `room_id=eq.${id}` }, (p) => { if (p.new.user_id === me.id) { R.privs[p.new.seat] = p.new.data || {}; if (!R.auto || p.new.seat === R.seat) { R.priv = p.new.data || {}; renderParty(); counts(); if (open) refreshSheet(); } } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'room_members', filter: `room_id=eq.${id}` }, async () => { await loadAll(false); if (!$('ts').hidden) titleScreen(); })
     .on('broadcast', { event: 'typing' }, (m) => { if (m.payload?.seat !== R.seat) { R.typing = true; drawTyp(); clearTimeout(R.typT); R.typT = later(() => { R.typing = false; drawTyp(); }, 4000); } })
-    .on('presence', { event: 'sync' }, () => { const n = Object.keys(ch.presenceState()).length; if (R.pres !== undefined && n !== R.pres) sfx(n > R.pres ? 'join' : 'leave'); R.pres = n; $('connn').textContent = `${Math.min(n, 2)}/2`; $('conn').classList.toggle('off', n < 2); if (!$('ts').hidden) titleScreen(); })
+    .on('presence', { event: 'sync' }, () => { const n = R.auto ? 2 : Object.keys(ch.presenceState()).length; if (R.pres !== undefined && n !== R.pres) sfx(n > R.pres ? 'join' : 'leave'); R.pres = n; $('connn').textContent = `${Math.min(n, 2)}/2`; $('conn').classList.toggle('off', n < 2); if (!$('ts').hidden) titleScreen(); })
     .subscribe(async (status) => { if (status === 'SUBSCRIBED') { await ch.track({ seat: R.seat }); } });
   R.ch = ch;
 }
@@ -542,7 +595,7 @@ function place(e, quiet) {
   const showAt = e.payload?.showAt || Date.parse(e.created_at) || 0;
   const wait = showAt - snow();
   if (e.kind === 'snd') { const go = () => { if (!R.inSeq) auScene(e.payload.audio, e.payload.afade, e.payload.showAt); }; if (quiet) go(); else R.timers.push(later(go, Math.max(0, wait))); return; }   // 소리만 바꾸는 기록 (로그에 안 남음)
-  if (e.kind === 'whisper') { if (e.visible_to === me.id && !quiet && wait > -4000) R.timers.push(later(() => whisper(e.payload.t), Math.max(0, wait))); return; }
+  if (e.kind === 'whisper') { if (e.visible_to === me.id && (!R.auto || e.payload?.to === R.seat) && !quiet && wait > -4000) R.timers.push(later(() => whisper(e.payload.t), Math.max(0, wait))); return; }
   const hid = hidOwner(e);
   const put = () => {
     if (!R.id || R.shown.has(e.id)) return;
@@ -566,6 +619,7 @@ function place(e, quiet) {
 /* 숨겨진 기록인가: 한 사람에게만 보이던 기록(끝난 뒤 공개용 사본 포함) → 그 사람 자리 */
 function hidOwner(e) {
   if (!e.visible_to) return null;
+  if (e.payload?.to) return e.payload.to;
   return Object.keys(R.members).find((s) => R.members[s].user_id === e.visible_to) || '?';
 }
 /* 공개된 카드와 같은 사본은 숨긴다 */
@@ -697,9 +751,97 @@ function drawAll() {
   if (!$('scene').innerHTML || R.sceneKey !== (st.scene || 'night')) setScene(st.scene || 'night');
   if (st.audio && !R.inSeq && !R.auInit) { R.auInit = true; auScene(st.audio, null, st.audioAt); }   // 처음 들어올 때만. 이후는 기록이 나오는 순간에 바뀐다
   drawLw();
-  renderParty(); counts(); drawMode(); drawCue(); drawAct(); drawLock();
+  renderParty(); counts(); drawMode(); drawCue(); drawAct(); drawLock(); drawAuto();
   for (const [id, n] of R.shown) { const e = R.events.find((x) => x.id === id); if (e && (e.payload?.kind === 'cue' || e.payload?.goinv)) n.innerHTML = html(e); }
   if (open) refreshSheet();
+}
+/* ============================================================
+   관리자 자동 진행(구경) 모드: 한 계정이 A·B 두 자리를 맡아 알아서 진행한다.
+   채팅은 흐름 확인용 임시 문장. 연출(음악·등장 효과)은 그대로 기다린다.
+   ============================================================ */
+const AUTO_GAP = { normal: 2200, fast: 450 };
+let autoSpeed = (() => { try { return localStorage.getItem('autoSpeed') === 'fast' ? 'fast' : 'normal'; } catch (_) { return 'normal'; } })();
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/* 이 자리가 지금 해야 할 일 (없으면 null). 연출 대기 여부와 상관없이 '할 일'만 본다 */
+function autoNeed(s) {
+  const st = S(), nm = P(s).name || s, pv = R.privs[s] || {};
+  if (R.room?.status !== 'playing') return null;
+  if (st.cue && !st.cue.ok?.[s]) return ['cue_ok', {}];
+  if (st.mode === 'explore' && st.explore && !st.explore.done?.[s]) {
+    const c = (pv.cards || []).find((x) => x.priv && x.share == null); if (c) return ['share', { card: c.id, yes: Math.random() < 0.5 }];
+    const done = pv.done || [], left = st.explore.left?.[s] ?? 0;
+    const ts = (st.explore.targets || []).filter((t) => (!t.who || t.who === s) && !done.includes(t.id));
+    const must = ts.filter((t) => t.must), free = ts.filter((t) => !t.must);
+    if (must.length) return ['investigate', { target: pick(must).id }];
+    if (free.length && left > 0) return ['investigate', { target: pick(free).id }];
+    return ['explore_end', {}];
+  }
+  if (st.mode === 'dialog' && st.talk) return st.talk.talker === s && (st.talk.opts || []).length ? ['talk', { opt: Math.floor(Math.random() * st.talk.opts.length) }] : null;
+  if (st.mode === 'decision' && st.decl) {
+    if (st.decl.sealed?.[s]) return null;
+    const ks = Object.keys(st.decl.opts?.[s] || st.decl.options || {}); return ks.length ? ['declare', { choice: pick(ks), text: `(자동) ${nm}의 선언` }] : null;
+  }
+  if (st.mode === 'move' && st.move) {
+    if (st.move.view?.picked?.[s]) return null;
+    const r = st.move.view?.round ?? 0, ok = (st.unlocked || []).filter((x) => (st.known || []).includes(x) && x !== st.place);
+    if (!ok.length) return null; if (!R.autoMv[r] || !ok.includes(R.autoMv[r])) R.autoMv[r] = pick(ok);   // 두 사람이 같은 곳을 고르게 (엇갈림 반복 방지)
+    return ['move_pick', { place: R.autoMv[r] }];
+  }
+  if (st.mode === 'lastword' && st.lw) return st.lw.sealed?.[s] ? null : ['lastword', { text: `(자동) ${nm}의 마지막 한 마디` }];
+  if (st.gate && st.mode !== 'after') {
+    const n = st.gate[s === 'A' ? 'a' : 'b'] || 0; if (n >= st.gate.need) return null;
+    const k = R.events.filter((e) => e.kind === 'rp' && e.actor === s).length + 1; return ['rp', { text: `(자동) ${nm}의 대사 ${k}` }];
+  }
+  return null;
+}
+/* 연출이 끝났는가: 서버가 정한 잠금 시각과 노래 구간, 엔딩 글이 다 나온 뒤에만 움직인다 */
+function autoReady(kind) {
+  const st = S(), t = snow();
+  if (kind === 'lastword') { const en = endEv(); return !!en && t >= (en.payload.showAt || 0) + endTimes(en.payload.epi || []).lwAt + 1500; }
+  if (t < Math.max(st.lockUntil || 0, st.cursor || 0) + (autoSpeed === 'fast' ? 300 : 1200)) return false;   // 앞선 글이 다 나오고 한 박자 뒤
+  if (kind === 'rp' && st.gate && t < (st.gate.from || 0)) return false;
+  return true;
+}
+let autoBusy = false;
+function autoKick() { clearTimeout(R.autoT); if (!R.auto || !R.id) return; R.autoT = later(autoTick, AUTO_GAP[autoSpeed]); }
+async function autoTick() {
+  if (!R.auto || !R.id) return;
+  if (R.room?.status === 'ended') { drawAuto(); return; }
+  if (!R.autoPause && !autoBusy) {
+    const order = R.autoLast === 'A' ? ['B', 'A'] : ['A', 'B'];
+    for (const s of order) {
+      const n = autoNeed(s); if (!n || !autoReady(n[0])) continue;
+      autoBusy = true; R.autoLast = s;
+      const r = await act(n[0], n[1], true, s);
+      autoBusy = false;
+      if (r && n[0] === 'investigate' && r.reply?.card && s === R.seat) { R.doneLocal = [...(R.doneLocal || []), n[1].target]; R.leftOverride = r.reply.left; }
+      break;
+    }
+  }
+  drawAuto(); autoKick();
+}
+function drawAuto() {
+  let b = $('autobar');
+  if (!R.auto || !R.id) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 'autobar'; document.body.append(b); b.addEventListener('click', autoClick); }
+  const ended = R.room?.status === 'ended', seatBtn = (s) => { const need = R.autoPause && s !== R.seat && autoNeed(s); return `<button class="ab${s === R.seat ? ' on' : ''}" data-av="${s}">${esc(P(s).name || s)}<small>로 보기</small>${need ? '<i class="abdot" title="할 일이 있어요"></i>' : ''}</button>`; };
+  b.innerHTML = `<span class="abt">테스트 · 자동 진행</span>${seatBtn('A')}${seatBtn('B')}${ended ? '<span class="abs">엔딩까지 끝났어요</span>' : `<button class="ab" data-ap>${R.autoPause ? '▶ 계속' : '❚❚ 일시정지'}</button><button class="ab" data-asp>속도 · ${autoSpeed === 'fast' ? '빠르게' : '보통'}</button>`}`;
+  b.hidden = false;
+}
+function autoClick(e) {
+  const v = e.target.closest('[data-av]'); if (v) { autoView(v.dataset.av); return; }
+  if (e.target.closest('[data-ap]')) { R.autoPause = !R.autoPause; toast(R.autoPause ? '멈췄어요. 지금 보는 자리의 선택은 직접 고를 수 있어요.' : '다시 자동으로 진행해요.'); drawAuto(); autoKick(); return; }
+  if (e.target.closest('[data-asp]')) { autoSpeed = autoSpeed === 'fast' ? 'normal' : 'fast'; try { localStorage.setItem('autoSpeed', autoSpeed); } catch (_) { /* 저장 불가 */ } drawAuto(); autoKick(); }
+}
+/* 보는 자리 바꾸기: 그 자리에게 보이는 상태로 화면을 다시 그린다 */
+function autoView(s) {
+  if (s === R.seat || !R.members[s]) return;
+  R.seat = s; R.priv = R.privs[s] || {}; R.exploreSent = false; R.leftOverride = null; R.doneLocal = [];
+  for (const id of ['invm', 'cuem']) $(id).hidden = true;
+  const a = $('act'); a.innerHTML = ''; a.hidden = true; delete a.dataset.dstep;
+  R.lwShown = null; if ($('lwbox')) $('lwbox').innerHTML = '';
+  $('log').innerHTML = ''; R.shown = new Map(); R.events.forEach((e) => place(e, true));
+  drawAll(); sfx('tab');
 }
 const AUN = { rain: '빗소리', wheels: '열차 바퀴', hum: '객차 진동', drone: '저음 앰비언트', bright: '새벽 화음', piano: '피아노', radio: '라디오 잡음', pulse: '낮은 박동', crowd: '군중 소음', engine: '엔진 소리', wind: '바람', strings: '현악', guitar: '기타', oldsong: '오래된 노래', machine: '기계음', drums: '드럼', lounge: '라운지' };
 function drawBgm() { const a = S().audio || [], b = $('bgm'); b.classList.toggle('off', !sndOn); const au = AS().audio || {}; $('bgmn').textContent = !sndOn ? '배경음 꺼짐' : a.length ? a.map((x) => { const e = au[x.id], f = typeof e === 'string' ? e : e?.file; if (e?.title) return e.title; if (f && String(f).startsWith('synth:')) return '임시 ' + (AUN[String(f).slice(6)] || ''); return f ? String(f).split('/').pop().replace(/\.[a-z0-9]+$/i, '') : AUN[x.id] || x.id; }).join(' · ') : '조용함'; }
@@ -1452,7 +1594,7 @@ async function saveSummary() {
 function titleScreen() {
   const ts = $('ts'), c = $('tsc'), st = S(), status = R.room?.status;
   $('tsimg').src = sceneSrc(status === 'ended' ? 'night' : (S().scene || 'night')); ts.hidden = false; ts.classList.remove('out');
-  const online = $('connn').textContent.startsWith('2');
+  const online = R.auto || $('connn').textContent.startsWith('2');
   const row = (w, txt, ok) => R.members[w] ? `<div class="${ok ? 'ok' : ''}">${av(P(w))}<div><b>${esc(P(w).name)}</b>${w === R.seat ? '<small><button class="edp" data-tsprof>캐릭터 수정</button></small>' : ''}</div><span class="st">${txt}</span></div>` : `<div><span class="av B">?</span><div><b>아직 없음</b></div><span class="st">초대를 기다리는 중</span></div>`;
   const title = esc(st.title || R.room?.scenario_title || '');
   if (status === 'waiting') {
@@ -1492,7 +1634,7 @@ function closeTs() { const ts = $('ts'); ts.classList.add('out'); later(() => { 
 $('ts').addEventListener('click', async (e) => {
   const cp = e.target.closest('[data-copyinv]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copyinv); toast('초대 링크를 복사했습니다.'); } catch (_) { toast(cp.dataset.copyinv); } return; }
   if (e.target.closest('[data-tsprof]')) { openProf(); return; }
-  if (e.target.closest('#tsgo')) { if (sndOn) sound(true); e.target.disabled = true; later(() => sfx('start'), 120); await act('ready'); return; }
+  if (e.target.closest('#tsgo')) { if (sndOn) sound(true); e.target.disabled = true; later(() => sfx('start'), 120); if (R.auto) { await act('ready', {}, false, 'A'); await act('ready', {}, false, 'B'); autoKick(); } else await act('ready'); return; }
   const b = e.target.closest('[data-ts]'); if (!b) return; if (sndOn) sound(true);
   if (b.dataset.ts === 'replay') { replayPick(); return; }
   closeTs();
