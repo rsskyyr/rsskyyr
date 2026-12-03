@@ -1,5 +1,5 @@
 {
- "v": "4",
+ "v": 6,
  "lastsunset": {
   "scene": {
    "night": "lastsunset/keyart.jpg",
@@ -57,7 +57,7 @@
    },
    "bgm5": {
     "file": "lastsunset/bgm5.mp3",
-    "title": "Reality"
+    "title": "It Had to Be You"
    },
    "bgm6": {
     "file": "lastsunset/bgm6.mp3",
@@ -67,7 +67,8 @@
    },
    "bgm7": {
     "file": "lastsunset/bgm7.mp3",
-    "title": "Kadenz"
+    "title": "Kadenz",
+    "fadeOut": 20
    },
    "bgm8": {
     "file": "lastsunset/bgm8.mp3",
